@@ -7,6 +7,7 @@ import PageHead from '@eurth/style/components/PageHead.astro';
 import { lineArrowRight } from '@eurth/style/line';
 import { site } from '../../eurth.config.mjs';
 import mark from '../assets/mark.svg?raw';
+import StickyBrand from '../components/StickyBrand.astro';
 import { EXAMPLES } from '../content/examples';
 import { illustrate } from '../content/pictures';
 import { summaryLine } from '../seats/describe';
@@ -25,6 +26,7 @@ const examples = EXAMPLES.map((example) => {
 >
   <!-- Seats' own mark, in front of its name: a red leather armchair with the yurt on its back. -->
   <Fragment slot="mark" set:html={mark} />
+  <StickyBrand />
   <PageHead site={site} kicker="Examples" title="Example elections">
     <Fragment slot="lead">
       Four made-up elections, one for each family of electoral system. Open one in the <a href="/">calculator</a> and change what you like; the

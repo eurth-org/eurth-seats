@@ -4,6 +4,9 @@ Every point from a review of Seats, and the release that dealt with it. Newest f
 
 | Date | Point | Done in |
 | --- | --- | --- |
+| 28 November 2026 | On desktop, keep the chamber in view while scrolling, to see changes as they are made (Stijn). | 0.3.1 |
+| 28 November 2026 | Mexican mode should answer to "mexic", or even "mex" (Stijn). | 0.3.1 |
+| 28 November 2026 | Keep the line with the mark, "Seats by Eurth" and the tagline at the top, with the progress bar under it: the tools promote Eurth (Stijn). | 0.3.1 |
 | 22 November 2026 | Bring Seats up to the current handbook (Stijn). | 0.2.0 |
 | 22 November 2026 | Make the seat red leather (Stijn). | 0.1.1 |
 | 22 November 2026 | The logo could be a seat with the Eurth yurt on its back, like the chair in Readability's old logo (Stijn). | 0.1.1 |

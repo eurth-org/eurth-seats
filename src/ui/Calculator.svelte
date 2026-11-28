@@ -42,6 +42,7 @@
   import { blocksOf, drawChamber, extrasOf } from '../seats/chamber';
   import { chamberDescription, description, summaryLine, title } from '../seats/describe';
   import { csv, json, markdown } from '../seats/exports';
+  import { mexican as mexicanMode } from '../seats/eggs';
   import { electionLink, fromCompact, LINK_VERSION, toCompact } from '../seats/link';
   import {
     cleanElection,
@@ -142,8 +143,9 @@
     toast(view?.wave() ? 'Mexican mode. There goes the wave.' : 'Mexican mode: the chamber would do the wave, but motion is switched off.');
   }
 
-  // The same egg for those without a keyboard: a chamber or an election with Mexico in its name.
-  const mexican = $derived(/m[eé]xic/i.test(`${clean.chamber} ${clean.election}`));
+  // The same egg for those without a keyboard: a chamber or an election whose name has a word
+  // that begins with "mex".
+  const mexican = $derived(mexicanMode(clean.chamber, clean.election));
   let wasMexican = false;
   $effect(() => {
     const now = mexican;
@@ -544,10 +546,11 @@
     </section>
   </form>
 
-  <section class="result" aria-labelledby="result-title">
+  <!-- The chamber stays in view beside the settings on a wide screen, so a change shows as it is made. -->
+  <div class="result">
     <h2 id="result-title" class="eu-visually-hidden">The result</h2>
 
-    <section class="eu-card" aria-labelledby="picture-title">
+    <section class="eu-card picture" aria-labelledby="picture-title">
       <h3 class="eu-card-title" id="picture-title"><Icon icon={faChair} /> The chamber</h3>
       {#if heading}
         <p class="heading">
@@ -600,7 +603,9 @@
         </label>
       </div>
     </section>
+  </div>
 
+  <div class="more">
     <Results election={clean} {outcome} />
     <Coalition {outcome} bind:picks={election.coalition} />
 
@@ -638,7 +643,7 @@
       <h3 class="eu-card-title" id="export-title"><Icon icon={faFileExport} /> Export</h3>
       <ExportPanel name={fileName} {formats} />
     </section>
-  </section>
+  </div>
 </div>
 
 <PasteDialog bind:open={pasting} onpaste={pasted} />
@@ -763,10 +768,32 @@
   }
 
   .result {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
+    align-self: stretch;
     min-width: 0;
+  }
+
+  /* The numbers behind the picture, and the ways to take it away: under both columns, two abreast. */
+  .more {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    align-items: start;
+    min-width: 0;
+  }
+
+  /* On a wide screen the chamber follows the reader down the settings, under the bar that
+     stays at the top (--seats-masthead, see StickyBrand.astro). It is kept short enough to be
+     seen whole; on a screen too short even for that, the card scrolls by itself. */
+  @media (min-width: 901px) {
+    .picture {
+      --stuck: calc(var(--seats-masthead, 0px) + var(--space-4));
+      --chamber-max: max(12rem, min(70vh, calc(100dvh - var(--stuck) - 27rem)));
+      position: sticky;
+      top: var(--stuck);
+      max-height: calc(100dvh - var(--stuck) - var(--space-4));
+      overflow-y: auto;
+    }
   }
 
   .heading {
@@ -792,9 +819,13 @@
       grid-template-columns: minmax(0, 1fr);
     }
 
-    /* On a phone the result comes first: it is what the visitor came for. */
+    /* On a phone the chamber comes first: it is what the visitor came for. */
     .result {
       order: -1;
+    }
+
+    .more {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

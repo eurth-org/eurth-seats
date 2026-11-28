@@ -7,6 +7,7 @@ import { PRESETS } from '../src/content/presets';
 import { blocksOf, drawChamber, extrasOf, type Chamber } from '../src/seats/chamber';
 import { coalition, minimalWinning } from '../src/seats/coalition';
 import { alliancesSentence, chairSentence, chamberDescription, description, majoritySentence, nonVotingSentence } from '../src/seats/describe';
+import { mexican } from '../src/seats/eggs';
 import { csv, json, markdown } from '../src/seats/exports';
 import { electionFromLink, electionLink, fromCompact, toCompact } from '../src/seats/link';
 import { alliancesOf, cleanElection, defaultElection, LAYOUTS, MAX_NON_VOTING, moveParty, removeParty, type Election, type Party } from '../src/seats/model';
@@ -444,5 +445,15 @@ describe('the presets', () => {
     expect(PRESETS.find((p) => p.id === 'cz')).toMatchObject({ country: 'Czechia', size: 200, threshold: 5 });
     expect(PRESETS.find((p) => p.id === 'cz-senate')).toMatchObject({ size: 81, system: 'direct' });
     expect(PRESETS.filter((p) => p.chair).map((p) => p.id)).toEqual(['us-senate']);
+  });
+});
+
+describe('Mexican mode', () => {
+  it('is set off by any word that begins with "mex"', () => {
+    for (const name of ['Mexico', 'mexican senate', 'Congress of México', 'MEXIC', 'Mex', 'Tex-Mex Assembly', 'New Mexico Legislature']) expect(mexican(name), name).toBe(true);
+    for (const name of ['', 'National Assembly of Teland', 'Amex Council', 'Essex', 'Me, X']) expect(mexican(name), name).toBe(false);
+    expect(mexican('Senate', 'Election in Mexico 2026')).toBe(true);
+    expect(mexican('Senate', 'Election 2026')).toBe(false);
+    expect(mexican()).toBe(false);
   });
 });

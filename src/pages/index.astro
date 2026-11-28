@@ -7,6 +7,7 @@ import Page from '@eurth/style/components/Page.astro';
 import ThanksItem from '@eurth/style/components/ThanksItem.astro';
 import { site } from '../../eurth.config.mjs';
 import mark from '../assets/mark.svg?raw';
+import StickyBrand from '../components/StickyBrand.astro';
 import Calculator from '../ui/Calculator.svelte';
 
 const faq = [
@@ -62,6 +63,7 @@ const faq = [
 >
   <!-- Seats' own mark, in front of its name: a red leather armchair with the yurt on its back. -->
   <Fragment slot="mark" set:html={mark} />
+  <StickyBrand />
   <div class="eu-stack">
     <header class="eu-stack intro">
       <p class="eu-kicker">Seats, by Eurth</p>

@@ -1,0 +1,69 @@
+---
+// The line with the mark, "Seats by Eurth" and the tagline stays at the top of the screen as
+// the page scrolls, and the scroll line runs under it rather than along the top of the screen.
+// The blue bar above it scrolls away as before. Stijn asked for it on 28 November 2026: the
+// tools are there to make Eurth known, so its name stays in view.
+//
+// This belongs in @eurth/style, for every tool at once. Until the shell does it, Seats does it
+// here, in every page; take this file out when the shell has caught up (see roadmap.md).
+//
+// How: the whole header sticks, pulled up by the height of its blue bar, which is measured
+// because the bar wraps on a narrow screen. The shell's own script keeps writing how far down
+// the page the reader is on its line (.eu-progress); that number is copied to the header,
+// whose bottom edge draws it. Without script nothing sticks and the shell's own line stays.
+---
+
+<style is:global>
+  .seats-stuck .eu-header {
+    position: sticky;
+    top: calc(-1 * var(--seats-topbar, 0px));
+  }
+
+  .seats-stuck .eu-progress {
+    display: none;
+  }
+
+  .seats-stuck .eu-header::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    height: var(--space-1);
+    background: var(--accent-fill);
+    pointer-events: none;
+    transform: scaleX(var(--eu-progress, 0));
+    transform-origin: 0 50%;
+  }
+
+  /* Whatever is jumped to or tabbed to stops clear of the bar, and so does whatever else sticks. */
+  .seats-stuck {
+    scroll-padding-top: calc(var(--seats-masthead, 0px) + var(--space-4));
+  }
+
+  .seats-stuck .eu-toc {
+    top: calc(var(--seats-masthead, 0px) + var(--space-4));
+  }
+</style>
+
+<script>
+  const root = document.documentElement;
+  const header = document.querySelector<HTMLElement>('.eu-header');
+  const topbar = header?.querySelector<HTMLElement>('.eu-topbar');
+  if (header && topbar) {
+    const measure = () => {
+      root.style.setProperty('--seats-topbar', `${topbar.offsetHeight}px`);
+      root.style.setProperty('--seats-masthead', `${header.offsetHeight - topbar.offsetHeight}px`);
+    };
+    measure();
+    new ResizeObserver(measure).observe(header);
+    root.classList.add('seats-stuck');
+
+    const line = document.querySelector<HTMLElement>('.eu-progress');
+    if (line) {
+      const copy = () => header.style.setProperty('--eu-progress', line.style.getPropertyValue('--eu-progress') || '0');
+      copy();
+      new MutationObserver(copy).observe(line, { attributes: true, attributeFilter: ['style'] });
+    }
+  }
+</script>

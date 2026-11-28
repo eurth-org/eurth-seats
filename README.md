@@ -44,6 +44,7 @@ src/seats/      the logic, free of the page: every file runs the same in the bro
   colours.ts      the default party colours
   explain.ts      the working shown in the guide's tables
 src/content/    worked examples, glossary, example elections, presets of real chambers, and the pictures for the written pages
+src/components/ the guide's tables, and StickyBrand.astro, which keeps "Seats by Eurth" at the top of the screen
 src/ui/         the Svelte components of the calculator
 src/assets/     the mark: a red leather armchair with the Eurth yurt on its back
 src/pages/      the four pages and the 404

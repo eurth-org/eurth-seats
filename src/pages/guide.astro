@@ -13,6 +13,7 @@ import Toc from '@eurth/style/components/Toc.astro';
 import { lineEdit } from '@eurth/style/line';
 import { site } from '../../eurth.config.mjs';
 import mark from '../assets/mark.svg?raw';
+import StickyBrand from '../components/StickyBrand.astro';
 import Working from '../components/Working.astro';
 import { EXAMPLES } from '../content/examples';
 import { illustrate } from '../content/pictures';
@@ -116,6 +117,7 @@ const compared = (
 >
   <!-- Seats' own mark, in front of its name: a red leather armchair with the yurt on its back. -->
   <Fragment slot="mark" set:html={mark} />
+  <StickyBrand />
   <PageHead
     site={site}
     kicker="Guide"

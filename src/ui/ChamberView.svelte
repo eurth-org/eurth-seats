@@ -72,7 +72,9 @@
 </script>
 
 <figure class="chamber">
-  <div class="frame">
+  <!-- As wide as the picture is drawn: when its height is capped, the frame narrows with it. -->
+  <div class="frame" style:--ratio={chamber.width / chamber.height}>
+   <div class="plot">
     <svg bind:this={svg} viewBox="0 0 {chamber.width} {chamber.height}" role="img" aria-label={description}>
       {#each chamber.marks as mark}
         <line class="majority" x1={mark.x1} y1={mark.y1} x2={mark.x2} y2={mark.y2} />
@@ -119,10 +121,11 @@
         <span>{total === 1 ? 'seat' : 'seats'} · {formatNumber(majority)} for a majority</span>
       </p>
     {/if}
+   </div>
+    <!-- Under the picture when the floor has no room for it: always for Westminster and tiny arches, and whenever the picture is drawn small. -->
+    <p class="eu-muted total" class:narrow={floor !== null}>{formatNumber(total)} {total === 1 ? 'seat' : 'seats'} · {formatNumber(majority)} for a majority</p>
   </div>
   <figcaption>
-    <!-- Under the picture when the floor has no room for it: always for Westminster and tiny arches, and on a narrow screen. -->
-    <p class="eu-muted total" class:narrow={floor !== null}>{formatNumber(total)} {total === 1 ? 'seat' : 'seats'} · {formatNumber(majority)} for a majority</p>
     <ul class="key">
       {#each drawn as block (block.party)}
         <li><span class="eu-swatch" class:empty={block.colour === null} style:--swatch={block.colour ?? 'transparent'}></span> {block.name} <strong>{formatNumber(block.seats)}</strong></li>
@@ -160,28 +163,40 @@
     flex-direction: column;
     gap: var(--space-3);
     margin: 0;
-    container-type: inline-size;
   }
 
   svg {
     display: block;
     width: 100%;
     height: auto;
-    max-height: 70vh;
   }
 
+  /* The picture is never taller than --chamber-max (most of the screen, unless the page says
+     otherwise): the frame is held to the width that goes with that height. */
   .frame {
+    width: 100%;
+    max-width: calc(var(--chamber-max, 70vh) * var(--ratio));
+    margin-inline: auto;
+    container-type: inline-size;
+  }
+
+  .plot {
     position: relative;
   }
 
-  /* The floor's label is real text and keeps its size, so on a narrow screen it would cover
+  .total {
+    margin: var(--space-2) 0 0;
+    text-align: center;
+  }
+
+  /* The floor's label is real text and keeps its size, so on a small picture it would cover
      the seats and the chair: there, the same words go under the picture instead. */
   .total.narrow {
     display: none;
   }
 
   @container (max-width: 30rem) {
-    .frame .floor {
+    .plot .floor {
       display: none;
     }
 
@@ -217,7 +232,6 @@
     flex: none;
     width: var(--space-4);
     height: var(--space-4);
-    max-height: none;
   }
 
   .seat {
@@ -269,10 +283,6 @@
     align-items: center;
     gap: var(--space-2);
     text-align: center;
-  }
-
-  figcaption p {
-    margin: 0;
   }
 
   .key {

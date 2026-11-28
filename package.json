@@ -1,7 +1,7 @@
 {
   "name": "eurth-seats",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "description": "Seats: turn votes into seats and draw the chamber. A free online seat calculator and parliament chart maker for worldbuilders, by Eurth. Static Astro site with a Svelte tool, on Cloudflare Workers.",
   "license": "Apache-2.0",
