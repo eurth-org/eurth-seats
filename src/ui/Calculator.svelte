@@ -39,7 +39,7 @@
   import { lineDownloadOutline } from '@eurth/style/line';
   import { onMount } from 'svelte';
   import { PRESETS } from '../content/presets';
-  import { blocksOf, drawChamber } from '../seats/chamber';
+  import { blocksOf, drawChamber, extrasOf } from '../seats/chamber';
   import { chamberDescription, description, summaryLine, title } from '../seats/describe';
   import { csv, json, markdown } from '../seats/exports';
   import { electionLink, fromCompact, LINK_VERSION, toCompact } from '../seats/link';
@@ -50,6 +50,7 @@
     isFormula,
     LAYOUT_LABELS,
     LAYOUTS,
+    MAX_NON_VOTING,
     MAX_PARTIES,
     MAX_SIZE,
     moveParty,
@@ -80,11 +81,15 @@
   let pasting = $state(false);
   let pictureSize = $state<(typeof PICTURE_SIZES)[number]['id']>('preview');
   let preset = $state('');
+  let view: ReturnType<typeof ChamberView> | undefined = $state();
+  // The fields for alliances and for members without a vote stay out of the way until asked for.
+  let askAlliances = $state(false);
+  let askGuests = $state(false);
 
   // What is typed may be half-finished: an empty box, a number too large. This is the election as counted.
   const clean = $derived(cleanElection(election));
   const outcome = $derived(count(clean));
-  const chamber = $derived(drawChamber(clean.layout, blocksOf(outcome), clean.coalition));
+  const chamber = $derived(drawChamber(clean.layout, blocksOf(outcome), clean.coalition, extrasOf(outcome, clean.outlines)));
   const words = $derived(description(clean, outcome));
   const heading = $derived(title(clean));
   // Before the page has loaded there is no address to read: the site's own, then.
@@ -93,6 +98,8 @@
   const typedSeats = $derived(clean.system === 'direct' || clean.system === 'mixed');
   const chosenPreset = $derived(PRESETS.find((p) => p.id === preset));
   const fileName = $derived(`${fileSlug(clean.chamber, 'chamber')}-seats`);
+  const withAlliances = $derived(askAlliances || clean.parties.some((p) => p.alliance !== ''));
+  const withGuests = $derived(askGuests || clean.parties.some((p) => p.nonVoting > 0));
 
   // Random and Start again only warn when there is something to lose: an election that is
   // still the example rolls straight away.
@@ -114,6 +121,38 @@
     const linked = arrived ? fromCompact(arrived.value, arrived.version) : null;
     if (linked) election = linked;
     ready = true;
+
+    // An easter egg: type "ola" (or "wave") anywhere but in a field, and the chamber does one.
+    let typed = '';
+    const keys = (event: KeyboardEvent) => {
+      if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.target instanceof HTMLElement && event.target.matches('input, textarea, select, [contenteditable]')) return;
+      typed = (typed + event.key.toLowerCase()).slice(-4);
+      if (typed.endsWith('ola') || typed === 'wave') {
+        typed = '';
+        wave();
+      }
+    };
+    document.addEventListener('keydown', keys);
+    return () => document.removeEventListener('keydown', keys);
+  });
+
+  /** Mexican mode: the whole chamber does the wave, from left to right. */
+  function wave() {
+    toast(view?.wave() ? 'Mexican mode. There goes the wave.' : 'Mexican mode: the chamber would do the wave, but motion is switched off.');
+  }
+
+  // The same egg for those without a keyboard: a chamber or an election with Mexico in its name.
+  const mexican = $derived(/m[eé]xic/i.test(`${clean.chamber} ${clean.election}`));
+  let wasMexican = false;
+  $effect(() => {
+    const now = mexican;
+    if (!ready) return;
+    const before = wasMexican;
+    wasMexican = now;
+    if (before || !now) return;
+    const timer = setTimeout(wave, 900);
+    return () => clearTimeout(timer);
   });
 
   // The address bar follows the election, so the link can be copied from there too. Browsers
@@ -152,7 +191,20 @@
   /** A new election arrives whole (Random, a paste, a profile): it starts afresh, without a "Hung." */
   function replace(next: Election) {
     wasHung = null;
+    askAlliances = false;
+    askGuests = false;
     election = next;
+  }
+
+  /** Unticking "Alliances" or "Non-voting members" takes them out of the election, not just out of sight. */
+  function setAlliances(on: boolean) {
+    askAlliances = on;
+    if (!on) for (const party of election.parties) party.alliance = '';
+  }
+
+  function setGuests(on: boolean) {
+    askGuests = on;
+    if (!on) for (const party of election.parties) party.nonVoting = 0;
   }
 
   function random() {
@@ -181,6 +233,7 @@
       bonus: chosen.bonus ?? 0,
       mixedMode: chosen.mixedMode ?? clean.mixedMode,
       listFormula: chosen.listFormula ?? clean.listFormula,
+      chair: chosen.chair === true,
     });
     toast(`${chosen.country}: ${chosen.size} seats. The parties are still yours.`);
   }
@@ -287,6 +340,31 @@
           </select>
           <span class="eu-help" id="preset-help">{chosenPreset ? chosenPreset.note : 'Sets the seats, the system and the threshold. Your parties stay.'}</span>
         </label>
+        <label class="eu-field wide">
+          <span class="eu-label">Presiding officer</span>
+          <select class="eu-select" value={election.chair ? 'apart' : 'member'} onchange={(e) => (election.chair = e.currentTarget.value === 'apart')} aria-describedby="chair-help">
+            <option value="member">One of the members</option>
+            <option value="apart">Sits apart, and only breaks ties</option>
+          </select>
+          <span class="eu-help" id="chair-help">
+            {#if clean.chair}
+              Drawn as a square, apart from the seats and not counted in them. When the house splits exactly in half, their side wins.
+            {:else}
+              A Speaker who is a member like any other is counted in their party's seats.
+            {/if}
+          </span>
+        </label>
+        {#if clean.chair}
+          <label class="eu-field wide">
+            <span class="eu-label">The presiding officer's party</span>
+            <select class="eu-select" bind:value={election.chairParty}>
+              <option value={-1}>No party</option>
+              {#each clean.parties as p, i (i)}
+                <option value={i}>{p.name}</option>
+              {/each}
+            </select>
+          </label>
+        {/if}
       </div>
     </section>
 
@@ -370,10 +448,37 @@
         </div>
       </fieldset>
 
+      <fieldset class="options">
+        <legend class="eu-label">Also note, for each party</legend>
+        <div class="eu-row">
+          <label class="eu-pill">
+            <input type="checkbox" checked={withAlliances} onchange={(e) => setAlliances(e.currentTarget.checked)} />
+            <span class="eu-check"><Icon icon={faCheck} /></span>
+            Its alliance
+          </label>
+          <label class="eu-pill">
+            <input type="checkbox" checked={withGuests} onchange={(e) => setGuests(e.currentTarget.checked)} />
+            <span class="eu-check"><Icon icon={faCheck} /></span>
+            Members without a vote
+          </label>
+        </div>
+        {#if withAlliances}
+          <p class="eu-help">Parties that give the same alliance are drawn with a line round them, and counted together.</p>
+        {/if}
+        {#if withGuests}
+          <p class="eu-help">Delegates, observers and others who sit but cannot vote: drawn as rings beside the chamber, and left out of every count.</p>
+        {/if}
+      </fieldset>
+      <datalist id="alliance-names">
+        {#each outcome.alliances as alliance (alliance.name)}
+          <option value={alliance.name}></option>
+        {/each}
+      </datalist>
+
       <ol class="list">
         {#each election.parties as party, i (i)}
           {@const name = clean.parties[i]?.name ?? `Party ${i + 1}`}
-          <li class="party" class:with-seats={typedSeats}>
+          <li class="party" class:with-seats={typedSeats} class:with-alliance={withAlliances} class:with-guests={withGuests}>
             <label class="colour">
               <span class="eu-visually-hidden">Colour of {name}</span>
               <input type="color" bind:value={party.colour} />
@@ -399,6 +504,18 @@
               <label class="eu-field seats">
                 <span class="eu-label" class:eu-visually-hidden={i > 0}>{seatsLabel}</span>
                 <input class="eu-input eu-input--data" type="number" inputmode="numeric" min="0" max={MAX_SIZE} step="1" bind:value={party.seats} onchange={tidy} aria-label="{seatsLabel} won by {name}" />
+              </label>
+            {/if}
+            {#if withAlliances}
+              <label class="eu-field alliance">
+                <span class="eu-label" class:eu-visually-hidden={i > 0}>Alliance</span>
+                <input class="eu-input" bind:value={party.alliance} onchange={tidy} maxlength="40" autocomplete="off" list="alliance-names" aria-label="Alliance of {name}" />
+              </label>
+            {/if}
+            {#if withGuests}
+              <label class="eu-field guests">
+                <span class="eu-label" class:eu-visually-hidden={i > 0}>Without a vote</span>
+                <input class="eu-input eu-input--data" type="number" inputmode="numeric" min="0" max={MAX_NON_VOTING} step="1" bind:value={party.nonVoting} onchange={tidy} aria-label="Members without a vote, {name}" />
               </label>
             {/if}
             <div class="tools">
@@ -452,7 +569,17 @@
         </div>
       </fieldset>
 
-      <ChamberView {chamber} parties={outcome.parties} total={outcome.total} majority={outcome.majority} description={chamberDescription(clean, outcome)} />
+      {#if outcome.alliances.length > 0}
+        <div class="eu-row">
+          <label class="eu-pill">
+            <input type="checkbox" bind:checked={election.outlines} />
+            <span class="eu-check"><Icon icon={faCheck} /></span>
+            Lines round the alliances
+          </label>
+        </div>
+      {/if}
+
+      <ChamberView bind:this={view} {chamber} parties={outcome.parties} total={outcome.total} majority={outcome.majority} alliances={outcome.alliances} description={chamberDescription(clean, outcome)} />
       {#if clean.layout === 'westminster'}
         <p class="eu-help">Government benches above, opposition below. The parties picked in the coalition builder govern; with none picked, the largest party does.</p>
       {/if}
@@ -596,6 +723,27 @@
   }
 
   .party .tools {
+    grid-column: 4;
+    grid-row: 2;
+  }
+
+  /* A third row, when asked for: the alliance, and the members without a vote. */
+  .party .alliance {
+    grid-column: 2 / -1;
+    grid-row: 3;
+  }
+
+  .party .guests {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  /* Both: the name gets the room, the number sits under the tools. */
+  .party.with-guests .alliance {
+    grid-column: 2 / 4;
+  }
+
+  .party.with-alliance .guests {
     grid-column: 4;
   }
 

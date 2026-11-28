@@ -13,6 +13,7 @@
   const seated = $derived(outcome.parties.filter((p) => p.seats > 0));
   const picked = $derived(coalition(outcome, picks));
   const smallest = $derived(minimalWinning(outcome, 6));
+  const allied = $derived(outcome.alliances.filter((a) => a.seats > 0));
   const same = (a: number[], b: number[]): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
 
   function toggle(index: number) {
@@ -38,6 +39,22 @@
       {/each}
     </div>
     <p class="verdict" aria-live="polite">{picked.text}</p>
+    {#if allied.length > 0}
+      <div class="eu-stack shortcuts">
+        <p class="eu-label" id="allied-title">Alliances</p>
+        <ul aria-labelledby="allied-title">
+          {#each allied as alliance (alliance.name)}
+            {@const members = alliance.members.filter((i) => outcome.parties[i]!.seats > 0)}
+            <li>
+              <button type="button" class="eu-btn eu-btn--quiet" aria-pressed={same(members, picked.members)} onclick={() => (picks = members)}>
+                {alliance.name}
+                <span class="eu-data">{alliance.seats}</span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </div>
+    {/if}
     {#if smallest.length > 0 && !(smallest.length === 1 && smallest[0]!.length === 1)}
       <div class="eu-stack shortcuts">
         <p class="eu-label" id="smallest-title">Smallest majorities</p>

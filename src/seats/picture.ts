@@ -5,7 +5,7 @@
  */
 import { resolveColors } from '@eurth/style';
 import tokens from '@eurth/style/tokens.json';
-import { blocksOf, drawChamber } from './chamber';
+import { blocksOf, drawChamber, extrasOf } from './chamber';
 import { chamberDescription } from './describe';
 import type { Election } from './model';
 import { renderSvg } from './render';
@@ -31,11 +31,12 @@ export function pictureSubtitle(election: Election): string {
 /** The chamber of this result as a standalone SVG, with its title, key and text alternative. */
 export function chamberPicture(election: Election, outcome: Outcome, options: PictureOptions = {}): string {
   const colours = resolveColors(tokens, options.theme ?? 'dark');
-  const chamber = drawChamber(election.layout, blocksOf(outcome), election.coalition);
+  const chamber = drawChamber(election.layout, blocksOf(outcome), election.coalition, extrasOf(outcome, election.outlines));
   return renderSvg(chamber, {
     parties: outcome.parties.map((p) => ({ name: p.name, colour: p.colour, seats: p.seats })),
     total: outcome.total,
     majority: outcome.majority,
+    alliances: outcome.alliances,
     title: election.chamber || undefined,
     subtitle: pictureSubtitle(election),
     description: chamberDescription(election, outcome),

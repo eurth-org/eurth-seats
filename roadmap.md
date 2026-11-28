@@ -6,25 +6,41 @@ Three parts: what comes next, what each release added (newest first), and what's
 
 ## Pick up here
 
-Seats is built and **live at seats.eurth.org since 15 November 2026** (0.2.0 since 22 November): Stijn asked for it to be put up ahead of its door, so it was deployed by hand (`npm run deploy`). Until the door opens on 11 December, CI checks and tests every push but does not deploy; **deploy by hand after a change**. From the door on, CI and the nightly run deploy by themselves.
+Seats is built and **live at seats.eurth.org since 15 November 2026** (0.3.0 since 28 November): Stijn asked for it to be put up ahead of its door, so it was deployed by hand (`npm run deploy`). Until the door opens on 11 December, CI checks and tests every push but does not deploy; **deploy by hand after a change**. From the door on, CI and the nightly run deploy by themselves.
 
-Check (pages and components), build, 269 tests, axe (five pages, both themes) and the smoke test pass. Start with the first items of "Next".
+Check (pages and components), build, 300 tests, axe (five pages, both themes) and the smoke test pass. Start with the first items of "Next".
 
 ## Next
 
-- **Try the remaining controls by hand:** the three downloads in each size, Copy picture, saving and loading a profile, dropping a profile on the window, and the whole page with a screen reader. Tried on the live site on 15 November and working: the coalition builder and its shortcuts, the three layouts, pasting results, switching systems, the presets, reloading from the link, the share dialog's links and "Hung."; on 22 November, Random with its one warning and the Export card's four formats.
+- **Ask the member who suggested 0.3.0's features whether they do the job**: non-voting members, the tie-breaking chair and alliances were built from a description, not from the diagrams they had in mind.
+- **Try the remaining controls by hand:** the three downloads in each size, Copy picture, saving and loading a profile, dropping a profile on the window, and the whole page with a screen reader. Of 0.3.0, the new fields were tried through links and the wave by its keys on 28 November; typing an alliance and ticking the two new pills by hand were not. Tried on the live site on 15 November and working: the coalition builder and its shortcuts, the three layouts, pasting results, switching systems, the presets, reloading from the link, the share dialog's links and "Hung."; on 22 November, Random with its one warning and the Export card's four formats.
 - **The launch workflow still runs on 10 December** and simply deploys again (Stijn decided on 15 November to keep the site public until then). Delete `.github/workflows/launch.yml` afterwards.
 - **Propose the extra profile fields to `@eurth/profile`:** `threshold`, `systemId`, `bonus`, `majority`, and `votes` and `voteShare` on each party. Seats writes them already (unknown keys are kept); the schema should describe them.
 - **Ask Governmint to write its electoral setting into the `government` section** (`electoralSystem`), so Seats need not read it out of Governmint's link, which only works for Governmint's link version 3.
 - **A party that wins a district gets in below the threshold**, as in New Zealand: a switch for mixed-member systems.
 - **Sweden's first divisor of 1.2**, and other first divisors for modified Sainte-Laguë.
-- **Crossbenches** in the Westminster layout, and a Speaker's chair.
+- **Non-voting members and a presiding officer in the presets and the profile's schema:** a preset can set the chair apart (the United States Senate does) but cannot seat a chamber's delegates, because those belong to parties; `nonVoting` and `alliance` on a party should be proposed to `@eurth/profile` with the other fields.
+- **Labels that follow the curve** of an alliance's line. They are straight text now, because the renderer wikis use (librsvg) leaves out text on a path.
+- **A member with a restricted vote**, as the Brussels members of the Flemish Parliament have: neither a seat nor a ring.
 - **Thresholds per coalition of parties** (Poland's 8%), and legal thresholds expressed in seats (the Netherlands' one full seat, exactly).
 - **Compare two formulas side by side** on the same votes, as the guide does for Saltmarsh.
 - **A second chamber** for bicameral legislatures, and the profile fields to carry it.
 - **Seat change since the last election** (+3, −5) in the table and the wikitext.
 - **A sound for the signature touch**, behind the footer's sound switch: a gavel when a majority forms.
 - **Launch chores:** submit the sitemap in Search Console, add Seats to status.eurth.org and Eurth's Worldbuilding Tools docs, announce it on the forum and Discord when its door opens.
+
+## 28 November 2026: 0.3.0
+
+Three things a member of the Eurth community missed in every parliament-diagram tool, the evening after Seats went up, and two that Stijn promised in reply.
+
+- **Members without a vote.** Tick "Members without a vote" under the parties and give each party its delegates, observers or spokespeople. They are drawn as rings, in a row under a hemicycle or a horseshoe and on the cross benches at the far end of a Westminster house, and are in no count: not the chamber's size, the shares or the majority.
+- **A presiding officer who only breaks ties.** "Sits apart, and only breaks ties" draws the chair as a square (on the floor of a hemicycle, at the open end of a horseshoe, at the head of Westminster's aisle), outside the count, in its party's colour or in none. A party or coalition with exactly half the seats and the chair on its side carries the house: it is not called hung, the coalition builder says so, and the smallest majorities include it.
+- **Alliances.** Tick "Its alliance" and name one for each party; parties with the same name are drawn with a line round the outside of their seats, labelled where there is room, and added up in the results, the description and every export. A switch by the chamber, "Lines round the alliances", turns the lines off and on. Each alliance is one click in the coalition builder. Allies who do not sit together get a line each.
+- **Mexican mode**, an easter egg: type "ola" (or "wave") anywhere but in a field, or put Mexico in the chamber's name, and the chamber does the wave. With motion switched off, a toast says what was missed.
+- **Presets:** both chambers of the Czech parliament, and the United States Senate with its tie-breaking chair. 24 in all.
+- **In the link, the profile and the exports.** The link gains `k`, `a` and two places at the end of a party; older links read exactly as before, so its version is still 1. Markdown, wikitext and CSV gain a column, JSON three fields.
+- **The guide** gains "Beside the seats", with two pictures; **the glossary** gains alliance, casting vote, non-voting member and presiding officer, three of them illustrated.
+- On a narrow screen the size of the chamber is written under the picture, not on its floor, where it covered the seats.
 
 ## 22 November 2026: 0.2.0
 

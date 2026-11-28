@@ -126,8 +126,8 @@ describe('reading the "seats" section', () => {
     });
     expect(election).toMatchObject({ chamber: 'National Assembly', election: 'Election 2026', size: 120, system: 'direct' });
     expect(election!.parties).toEqual([
-      { name: 'Liberal Union', colour: '#2698d4', votes: 0, seats: 70 },
-      { name: 'National Labour', colour: '#806220', votes: 0, seats: 50 },
+      { name: 'Liberal Union', colour: '#2698d4', votes: 0, seats: 70, nonVoting: 0, alliance: '' },
+      { name: 'National Labour', colour: '#806220', votes: 0, seats: 50, nonVoting: 0, alliance: '' },
     ]);
     expect(count(election!).parties.map((p) => p.seats)).toEqual([70, 50]);
   });
@@ -154,9 +154,9 @@ describe('reading the "seats" section', () => {
     expect(fromSeatsSection({ parties: 'many', total: 'lots', chamber: 5, link: 7 })).toBeNull();
     expect(fromSeatsSection({ total: 12 })).toMatchObject({ size: 12, parties: [] });
     expect(fromSeatsSection({ parties: [null, 'x', { name: '<b>', seats: 1e9 }] })!.parties).toEqual([
-      { name: 'Party 1', colour: '#2698d4', votes: 0, seats: 0 },
-      { name: 'Party 2', colour: '#806220', votes: 0, seats: 0 },
-      { name: 'b', colour: '#47e9f4', votes: 0, seats: 3000 },
+      { name: 'Party 1', colour: '#2698d4', votes: 0, seats: 0, nonVoting: 0, alliance: '' },
+      { name: 'Party 2', colour: '#806220', votes: 0, seats: 0, nonVoting: 0, alliance: '' },
+      { name: 'b', colour: '#47e9f4', votes: 0, seats: 3000, nonVoting: 0, alliance: '' },
     ]);
   });
 });

@@ -18,6 +18,8 @@
  *   majority    seats needed for a majority
  *   parties[].votes        the party's votes, as typed
  *   parties[].voteShare    its share of the vote, in percent with one decimal
+ *   parties[].nonVoting    its members who sit without a vote, when it has any
+ *   parties[].alliance     the alliance it belongs to, when it names one
  *
   * It also reads the "government" section, which Governmint owns, for a place to start.
  */
@@ -66,6 +68,8 @@ export function toSeatsSection(
       seats: p.seats,
       colour: p.colour,
       ...(usesVotes && p.voteShare !== null ? { votes: p.votes, voteShare: Math.round(p.voteShare * 1000) / 10 } : {}),
+      ...(p.nonVoting > 0 ? { nonVoting: p.nonVoting } : {}),
+      ...(p.alliance ? { alliance: p.alliance } : {}),
     })),
     systemId: election.system,
     threshold: election.threshold,
@@ -112,7 +116,7 @@ export function fromSeatsSection(section: unknown): Election | null {
     threshold: s.threshold,
     bonus: s.bonus,
     votesAs: withVotes && counts ? 'counts' : 'percent',
-    parties: parties.map((p) => ({ name: p.name, colour: p.colour, votes: p.votes, seats: p.seats })),
+    parties: parties.map((p) => ({ name: p.name, colour: p.colour, votes: p.votes, seats: p.seats, nonVoting: p.nonVoting, alliance: p.alliance })),
   });
 }
 

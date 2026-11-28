@@ -36,6 +36,8 @@ export function wikitext(election: Election, outcome: Outcome): string {
   if (hasVotes) head.push('! %');
   if (mixed) head.push('! Districts', '! List');
   head.push('! Seats', '! Seats %');
+  const guests = outcome.nonVoting > 0;
+  if (guests) head.push('! Without a vote');
   if (hasVotes) head.push('! +/−');
 
   const lines = ['{| class="wikitable sortable" style="text-align:right"', `|+ ${wikiEscape(caption)}`, '|-', ...head];
@@ -48,6 +50,7 @@ export function wikitext(election: Election, outcome: Outcome): string {
     if (mixed) lines.push(`| ${p.district}`, `| ${p.list}`);
     lines.push(`| '''${p.seats}'''`);
     lines.push(`| ${p.seatShare === null ? '' : formatShare(p.seatShare)}`);
+    if (guests) lines.push(`| ${p.nonVoting > 0 ? p.nonVoting : ''}`);
     if (hasVotes) lines.push(`| ${p.difference === null ? '' : formatPoints(p.difference)}`);
   }
   if (outcome.vacant > 0) {
@@ -57,6 +60,7 @@ export function wikitext(election: Election, outcome: Outcome): string {
     if (hasVotes) lines.push('|');
     if (mixed) lines.push('|', '|');
     lines.push(`| ${outcome.vacant}`, '|');
+    if (guests) lines.push('|');
     if (hasVotes) lines.push('|');
   }
   lines.push('|- class="sortbottom"');
@@ -65,6 +69,7 @@ export function wikitext(election: Election, outcome: Outcome): string {
   if (hasVotes) lines.push('! 100.0%');
   if (mixed) lines.push(`! ${outcome.parties.reduce((s, p) => s + p.district, 0)}`, `! ${outcome.parties.reduce((s, p) => s + p.list, 0)}`);
   lines.push(`! ${outcome.total}`, outcome.seated > 0 ? '! 100.0%' : '!');
+  if (guests) lines.push(`! ${outcome.nonVoting}`);
   if (hasVotes) lines.push('!');
   lines.push('|}');
   return lines.join('\n');

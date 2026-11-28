@@ -4,7 +4,7 @@
 import { allocate, type Tie } from './allocate';
 import { formatPercent, seatWords } from './format';
 import { compensatorySeats, parallelSeats } from './mixed';
-import { isFormula, SYSTEM_LABELS, voteUnits, type Election, type FormulaId } from './model';
+import { alliancesOf, isFormula, SYSTEM_LABELS, voteUnits, type Election, type FormulaId } from './model';
 
 export interface PartyResult {
   /** The party's place in the election's list. */
@@ -30,6 +30,19 @@ export interface PartyResult {
   bonus: number;
   /** Mixed systems with a top-up: district seats beyond the party's proportional share. */
   overhang: number;
+  /** Members who sit without a vote. They are in none of the other numbers. */
+  nonVoting: number;
+  /** The alliance the party names, or "". */
+  alliance: string;
+}
+
+/** An alliance and what it holds together. */
+export interface AllianceResult {
+  name: string;
+  /** The parties in it, by index, in list order. */
+  members: number[];
+  /** Their seats together. */
+  seats: number;
 }
 
 /** Things worth telling the person about a result. */
@@ -69,6 +82,25 @@ export interface Outcome {
   gallagher: number | null;
   tie: Tie | null;
   issues: Issue[];
+  /** Members who sit without a vote, in all. They are not in `total`, `seated` or `majority`. */
+  nonVoting: number;
+  /**
+   * The presiding officer, when they sit apart and vote only to break a tie: their party by
+   * index, or null for none. Null when the chair is simply one of the members.
+   */
+  chair: { party: number | null } | null;
+  /** The alliances the parties name, in the order they first appear. */
+  alliances: AllianceResult[];
+}
+
+/**
+ * True when these parties win a vote of the whole house together: more than half the seats,
+ * or exactly half when the presiding officer, who breaks a tie, is one of theirs.
+ */
+export function carries(outcome: Pick<Outcome, 'majority' | 'total' | 'chair'>, members: readonly number[], seats: number): boolean {
+  if (seats >= outcome.majority) return true;
+  const casting = outcome.chair?.party ?? null;
+  return casting !== null && seats > 0 && seats * 2 === outcome.total && members.includes(casting);
 }
 
 const add = (numbers: readonly number[]): number => numbers.reduce((sum, n) => sum + n, 0);
@@ -165,6 +197,8 @@ export function count(election: Election): Outcome {
       list: list[i]!,
       bonus: bonus[i]!,
       overhang: overhang[i]!,
+      nonVoting: p.nonVoting,
+      alliance: p.alliance,
     };
   });
 
@@ -175,6 +209,10 @@ export function count(election: Election): Outcome {
       ? Math.sqrt(results.reduce((sum, r) => sum + ((r.voteShare! - r.seatShare!) * 100) ** 2, 0) / 2)
       : null;
 
+  const chair = election.chair ? { party: election.chairParty >= 0 && election.chairParty < parties.length ? election.chairParty : null } : null;
+  // A party with exactly half the seats and the presiding officer's casting vote is not hung.
+  const led = leaders.some((i) => carries({ majority, total, chair }, [i], most));
+
   return {
     parties: results,
     size,
@@ -183,11 +221,14 @@ export function count(election: Election): Outcome {
     vacant,
     majority,
     largest: leaders.length === 1 ? leaders[0]! : null,
-    hung: seated > 0 && vacant === 0 && most < majority,
+    hung: seated > 0 && vacant === 0 && !led,
     totalVotes: add(parties.map((p) => p.votes)),
     gallagher,
     tie,
     issues,
+    nonVoting: add(parties.map((p) => p.nonVoting)),
+    chair,
+    alliances: alliancesOf(parties).map((a) => ({ ...a, seats: add(a.members.map((i) => seats[i]!)) })),
   };
 }
 

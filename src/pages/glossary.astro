@@ -24,12 +24,26 @@ const seeAlso = (ids: string[]): string => `See also ${listWords(ids.map((id) =>
 const example = (id: string) => EXAMPLES.find((x) => x.id === id)!.election;
 const teland = defaultElection();
 const art: Record<string, Illustration> = {
+  alliance: illustrate({ ...teland, parties: teland.parties.map((p, i) => ({ ...p, alliance: i < 2 ? 'Left Bloc' : i < 4 ? 'Centre-right pact' : '' })) }),
   bonus: illustrate(example('calvessa')),
+  'casting-vote': illustrate({
+    chamber: 'Senate of the Twin Shores',
+    election: 'Fifty each',
+    size: 100,
+    system: 'direct',
+    chair: true,
+    chairParty: 0,
+    parties: [
+      { name: 'Lakeside Union', seats: 50, colour: '#2698d4' },
+      { name: 'Highland Party', seats: 50, colour: '#806220' },
+    ],
+  }),
   coalition: illustrate(teland, { coalition: [1, 2], layout: 'westminster' }),
   'first-past-the-post': illustrate(example('brackland')),
   hemicycle: illustrate(teland, { layout: 'hemicycle' }),
   horseshoe: illustrate(example('nine-rivers'), { layout: 'horseshoe' }),
   'hung-parliament': illustrate(teland),
+  'non-voting-member': illustrate({ ...teland, parties: teland.parties.map((p, i) => ({ ...p, nonVoting: [2, 0, 3, 0, 1, 0][i] })) }),
   overhang: illustrate(worked('overhang').election),
   threshold: illustrate(worked('threshold').election),
   'westminster-layout': illustrate(example('brackland'), { layout: 'westminster' }),

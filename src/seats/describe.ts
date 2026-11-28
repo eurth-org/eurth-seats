@@ -5,7 +5,7 @@
 import { coalition } from './coalition';
 import { formatShare, listWords, seatWords } from './format';
 import { LAYOUT_LABELS, type Election } from './model';
-import { systemCaption, type Outcome, type PartyResult } from './results';
+import { carries, systemCaption, type Outcome, type PartyResult } from './results';
 
 /** Parties with seats, largest first; equal seats keep their order in the list. */
 export function bySeats(outcome: Outcome): PartyResult[] {
@@ -33,8 +33,53 @@ export function majoritySentence(outcome: Outcome): string {
     const spare = leader.seats - outcome.majority;
     return `${leader.name} has a majority: ${leader.seats} of ${seatWords(outcome.total)}, ${spare === 0 ? 'none' : spare} more than the ${outcome.majority} needed.`;
   }
+  const casting = outcome.chair?.party ?? null;
+  if (casting !== null && carries(outcome, [casting], outcome.parties[casting]!.seats)) {
+    const party = outcome.parties[casting]!;
+    return `${party.name} has exactly half, ${party.seats} of ${seatWords(outcome.total)}, and the presiding officer's casting vote: enough to win a tied vote.`;
+  }
   if (outcome.vacant > 0) return `No party has a majority yet: ${outcome.majority} of ${seatWords(outcome.total)} are needed.`;
   return `No party has a majority: ${outcome.majority} of ${seatWords(outcome.total)} are needed, and the largest party, ${leader.name}, has ${leader.seats}.`;
+}
+
+/** The presiding officer, when they sit apart, in a sentence. "" otherwise. */
+export function chairSentence(outcome: Outcome): string {
+  if (!outcome.chair) return '';
+  const party = outcome.chair.party === null ? 'belongs to no party' : `is from ${outcome.parties[outcome.chair.party]!.name}`;
+  return `The presiding officer sits apart, votes only to break a tie, and ${party}.`;
+}
+
+/** The members without a vote, in a sentence: "6 non-voting members, not counted in the seats: A 3 and B 3." "" when there are none. */
+export function nonVotingSentence(outcome: Outcome): string {
+  if (outcome.nonVoting === 0) return '';
+  const each = outcome.parties.filter((p) => p.nonVoting > 0).map((p) => `${p.name} ${p.nonVoting}`);
+  return `${memberWords(outcome.nonVoting)}, not counted in the seats: ${listWords(each)}.`;
+}
+
+/** "1 non-voting member", "6 non-voting members". */
+export function memberWords(count: number): string {
+  return `${count} non-voting ${count === 1 ? 'member' : 'members'}`;
+}
+
+/** One alliance in words: "Left Bloc (National Labour and Civic Alliance) 55 seats, 6 short of a majority". */
+export function allianceWords(outcome: Outcome, alliance: Outcome['alliances'][number]): string {
+  const names = listWords(alliance.members.map((i) => outcome.parties[i]!.name));
+  const short = outcome.majority - alliance.seats;
+  const verdict =
+    outcome.seated === 0
+      ? ''
+      : alliance.seats >= outcome.majority
+        ? ', a majority'
+        : carries(outcome, alliance.members, alliance.seats)
+          ? ", exactly half, with the presiding officer's casting vote"
+          : `, ${short} short of a majority`;
+  return `${alliance.name} (${names}) ${seatWords(alliance.seats)}${verdict}`;
+}
+
+/** The alliances in a sentence. "" when no party names one. */
+export function alliancesSentence(outcome: Outcome): string {
+  if (outcome.alliances.length === 0) return '';
+  return `${outcome.alliances.length === 1 ? 'Alliance' : 'Alliances'}: ${outcome.alliances.map((a) => allianceWords(outcome, a)).join('; ')}.`;
 }
 
 /**
@@ -73,6 +118,7 @@ export function description(election: Election, outcome: Outcome): string {
   if (outcome.vacant > 0 && winners.length > 0) sentences.push(`${seatWords(outcome.vacant)} ${outcome.vacant === 1 ? 'is' : 'are'} vacant.`);
   const majority = majoritySentence(outcome);
   if (majority) sentences.push(majority);
+  for (const extra of [alliancesSentence(outcome), chairSentence(outcome), nonVotingSentence(outcome)]) if (extra) sentences.push(extra);
   const picked = coalition(outcome, election.coalition);
   if (picked.status !== 'empty' && picked.members.length > 1) sentences.push(picked.text);
   if (outcome.tie) {
@@ -89,13 +135,27 @@ export function description(election: Election, outcome: Outcome): string {
 export function chamberDescription(election: Election, outcome: Outcome): string {
   const blocks = outcome.parties.filter((p) => p.seats > 0).map((p) => `${p.name} ${p.seats}`);
   const layout = LAYOUT_LABELS[election.layout].toLowerCase();
-  if (blocks.length === 0) return `An empty ${layout} chamber of ${seatWords(outcome.total)}.`;
+  const benches = election.layout === 'westminster';
+  // What is drawn beside the seats: the chair, the members without a vote, the lines round the alliances.
+  const extras: string[] = [];
+  if (outcome.chair) {
+    const where = benches ? 'at the head of the aisle' : election.layout === 'horseshoe' ? 'at the open end' : 'on the floor, in the middle';
+    const party = outcome.chair.party === null ? '' : `, in the colour of ${outcome.parties[outcome.chair.party]!.name}`;
+    extras.push(`The presiding officer's chair, a square, is ${where}${party}.`);
+  }
+  if (outcome.nonVoting > 0) {
+    const each = outcome.parties.filter((p) => p.nonVoting > 0).map((p) => `${p.name} ${p.nonVoting}`);
+    extras.push(`${memberWords(outcome.nonVoting)}, drawn as rings ${benches ? 'on the cross benches at the far end' : 'in a row under the chamber'}: ${listWords(each)}.`);
+  }
+  const drawn = election.outlines ? outcome.alliances.filter((a) => a.seats > 0) : [];
+  if (drawn.length > 0) {
+    extras.push(`A line round the outside marks each alliance: ${drawn.map((a) => `${a.name} over ${listWords(a.members.filter((i) => outcome.parties[i]!.seats > 0).map((i) => outcome.parties[i]!.name))}`).join('; ')}.`);
+  }
+  const more = extras.length > 0 ? ` ${extras.join(' ')}` : '';
+  if (blocks.length === 0) return `An empty ${layout} chamber of ${seatWords(outcome.total)}.${more}`;
   const vacant = outcome.vacant > 0 ? `, then ${seatWords(outcome.vacant)} vacant` : '';
-  const order =
-    election.layout === 'westminster'
-      ? 'Government benches above, opposition below'
-      : 'From left to right';
-  return `A ${layout} chamber of ${seatWords(outcome.total)}. ${order}: ${blocks.join(', ')}${vacant}. A majority is ${outcome.majority}.`;
+  const order = benches ? 'Government benches above, opposition below' : 'From left to right';
+  return `A ${layout} chamber of ${seatWords(outcome.total)}. ${order}: ${blocks.join(', ')}${vacant}. A majority is ${outcome.majority}.${more}`;
 }
 
 /** The description cut to fit the profile's summary (600 characters), ending on a whole sentence. */

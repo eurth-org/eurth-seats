@@ -10,7 +10,13 @@
  *   y  system (two letters)    t  threshold, percent    b  bonus seats
  *   m  mixed mode (c or p)     f  list formula          u  "c" when votes are counts
  *   l  layout (w or u)         c  coalition, indices
- *   p  parties: [name, colour without #, votes, seats]
+ *   k  presiding officer who sits apart and breaks ties: their party's place plus 1, or 0 for no party
+ *   a  0 when the lines round the alliances are switched off
+ *   p  parties: [name, colour without #, votes, seats, non-voting members, alliance]
+ *      (what is 0 or "" at the end of a party is left out)
+ *
+ * k, a and a party's last two places came with Seats 0.3.0. They are additions: every older
+ * link still reads the same, so the version stays 1.
  *
  * To change the format: raise LINK_VERSION, and keep reading every older version.
  */
@@ -52,9 +58,11 @@ export function toCompact(election: Election): Compact {
   if (election.votesAs === 'counts') out.u = 'c';
   if (election.layout !== 'hemicycle') out.l = LAYOUT_CODES[election.layout];
   if (election.coalition.length > 0) out.c = election.coalition;
+  if (election.chair) out.k = election.chairParty + 1;
+  if (!election.outlines) out.a = 0;
   out.p = election.parties.map((p) => {
-    const party: (string | number)[] = [p.name, p.colour.slice(1), p.votes];
-    if (p.seats > 0) party.push(p.seats);
+    const party: (string | number)[] = [p.name, p.colour.slice(1), p.votes, p.seats, p.nonVoting, p.alliance];
+    while (party.length > 3 && (party[party.length - 1] === 0 || party[party.length - 1] === '')) party.pop();
     return party;
   });
   return out;
@@ -69,8 +77,8 @@ export function fromCompact(value: unknown, version: number = LINK_VERSION): Ele
   if (version !== 1 || !value || typeof value !== 'object' || Array.isArray(value)) return null;
   const o = value as Compact;
   const parties = (Array.isArray(o.p) ? o.p : []).map((p) => {
-    const [name, colour, votes, seats] = Array.isArray(p) ? p : [];
-    return { name, colour, votes, seats };
+    const [name, colour, votes, seats, nonVoting, alliance] = Array.isArray(p) ? p : [];
+    return { name, colour, votes, seats, nonVoting, alliance };
   });
   return cleanElection({
     chamber: o.n,
@@ -84,6 +92,9 @@ export function fromCompact(value: unknown, version: number = LINK_VERSION): Ele
     votesAs: o.u === 'c' ? 'counts' : 'percent',
     layout: decode(LAYOUT_CODES, o.l),
     coalition: o.c,
+    chair: typeof o.k === 'number',
+    chairParty: typeof o.k === 'number' ? o.k - 1 : -1,
+    outlines: o.a !== 0,
     parties,
   });
 }

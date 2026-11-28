@@ -197,6 +197,7 @@ describe('the glossary', () => {
     for (const id of [
       'dhondt', 'sainte-lague', 'modified-sainte-lague', 'largest-remainder', 'hare-quota', 'droop-quota', 'first-past-the-post', 'mixed-member',
       'compensatory-seats', 'parallel-voting', 'overhang', 'threshold', 'bonus', 'majority', 'coalition', 'hung-parliament', 'margin',
+      'alliance', 'casting-vote', 'non-voting-member', 'presiding-officer',
       'hemicycle', 'westminster-layout', 'horseshoe', 'vote-share', 'seat-share', 'gallagher-index', 'dead-heat', 'quota', 'quotient', 'divisor', 'remainder',
     ]) {
       expect(ids.has(id), id).toBe(true);

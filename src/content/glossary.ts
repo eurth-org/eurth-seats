@@ -20,11 +20,25 @@ export const GLOSSARY: Term[] = [
     see: ['largest-remainder', 'highest-averages'],
   },
   {
+    id: 'alliance',
+    term: 'Alliance',
+    definition:
+      'Parties that stand or work together under one name, before an election or after it, while keeping their own seats: a bloc, a pact, a front. Seats draws a line round an alliance and adds its seats up; whether it governs is a matter for the coalition builder.',
+    see: ['coalition', 'majority'],
+  },
+  {
     id: 'bonus',
     term: 'Bonus seats',
     definition:
       'Seats given to the party with the most votes before the rest are shared out, to make a governing majority more likely. Also called a majority bonus.',
     see: ['majority', 'proportional-representation'],
+  },
+  {
+    id: 'casting-vote',
+    term: 'Casting vote',
+    definition:
+      'The vote that settles a tie. In some chambers the presiding officer has no other: they vote only when the house is level, as the Vice President does in the United States Senate. A party with exactly half the seats and the casting vote can win every tied division.',
+    see: ['presiding-officer', 'majority', 'hung-parliament'],
   },
   {
     id: 'chamber',
@@ -194,6 +208,13 @@ export const GLOSSARY: Term[] = [
     see: ['sainte-lague', 'threshold'],
   },
   {
+    id: 'non-voting-member',
+    term: 'Non-voting member',
+    definition:
+      'Someone who sits in a chamber, and may speak or sit on committees, but has no vote on the floor: the delegates of territories in the United States House, the observers for three religious groups in Cyprus. They count towards no majority, so Seats draws them apart, as rings.',
+    see: ['chamber', 'majority'],
+  },
+  {
     id: 'overhang',
     term: 'Overhang seat',
     definition:
@@ -219,6 +240,13 @@ export const GLOSSARY: Term[] = [
     term: 'Plurality',
     definition: 'More votes or seats than anyone else, but not necessarily more than half. A party with 41 of 120 seats has a plurality, not a majority.',
     see: ['majority', 'first-past-the-post'],
+  },
+  {
+    id: 'presiding-officer',
+    term: 'Presiding officer',
+    definition:
+      'Whoever chairs the chamber: a Speaker, a President, a chairman. Most are members who vote like any other, or by custom hardly at all. A few sit apart from the members and vote only to break a tie; Seats can draw that chair as a square, outside the count.',
+    see: ['casting-vote', 'chamber'],
   },
   {
     id: 'proportional-representation',

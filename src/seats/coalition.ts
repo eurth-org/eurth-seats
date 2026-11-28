@@ -2,7 +2,7 @@
  * Coalition maths: who has a majority together, and by how much.
  */
 import { listWords, seatWords } from './format';
-import type { Outcome } from './results';
+import { carries, type Outcome } from './results';
 
 export interface Coalition {
   /** The parties picked, by index, in list order. Parties without seats are left out. */
@@ -13,7 +13,8 @@ export interface Coalition {
   majority: number;
   /** Seats above the majority needed (0 or more), or below it (negative). */
   margin: number;
-  status: 'empty' | 'majority' | 'short';
+  /** 'casting': exactly half the seats, and the presiding officer's casting vote. */
+  status: 'empty' | 'majority' | 'casting' | 'short';
   /** The same, written out: "Liberal Union and Civic Alliance hold 63 of the 120 seats: a majority, with 2 seats to spare over the 61 needed." */
   text: string;
 }
@@ -34,14 +35,25 @@ export function coalition(outcome: Outcome, picks: readonly number[]): Coalition
   let text: string;
   if (margin > 0) text = `${hold}: a majority, with ${seatWords(margin)} to spare over the ${majority} needed.`;
   else if (margin === 0) text = `${hold}: a majority, with none to spare.`;
-  else if (seats * 2 === total) text = `${hold}: exactly half, 1 seat short of the ${majority} needed for a majority.`;
-  else text = `${hold}: ${seatWords(-margin)} short of the ${majority} needed for a majority.`;
+  else if (carries(outcome, members, seats)) {
+    text = `${hold}: exactly half, and the presiding officer, from ${outcome.parties[outcome.chair!.party!]!.name}, breaks every tie their way.`;
+    return { members, seats, majority, margin, status: 'casting', text };
+  } else if (seats * 2 === total) {
+    const chair = outcome.chair;
+    const tie = !chair
+      ? ''
+      : chair.party === null
+        ? ' The presiding officer, who belongs to no party, would break each tie.'
+        : ` The presiding officer, from ${outcome.parties[chair.party]!.name}, would break each tie against them.`;
+    text = `${hold}: exactly half, 1 seat short of the ${majority} needed for a majority.${tie}`;
+  } else text = `${hold}: ${seatWords(-margin)} short of the ${majority} needed for a majority.`;
   return { members, seats, majority, margin, status: margin >= 0 ? 'majority' : 'short', text };
 }
 
 /**
  * Every minimal winning coalition: a set of parties with a majority that would lose it if any
- * one member left. Fewest parties first, then fewest seats. With more than 20 seated parties
+ * one member left. A majority is more than half the seats, or exactly half with the presiding
+ * officer's casting vote. Fewest parties first, then fewest seats. With more than 20 seated parties
  * there are too many to list, and the answer is empty.
  */
 export function minimalWinning(outcome: Outcome, limit = 24): number[][] {
@@ -54,12 +66,17 @@ export function minimalWinning(outcome: Outcome, limit = 24): number[][] {
     for (let i = from; i < seated.length; i++) {
       const party = seated[i]!;
       const together = seats + party.seats;
-      if (together >= outcome.majority) found.push({ members: [...members, party.index], seats: together });
+      if (carries(outcome, [...members, party.index], together)) found.push({ members: [...members, party.index], seats: together });
       else walk(i + 1, [...members, party.index], together);
     }
   };
   walk(0, [], 0);
-  return found
+  // A casting vote makes one party's seats worth a little more than their number, so "the
+  // smallest joined last" no longer proves a set minimal: check each one member by member.
+  const seatsOf = (index: number): number => outcome.parties[index]!.seats;
+  const minimal = (c: { members: number[]; seats: number }): boolean =>
+    c.members.every((m) => !carries(outcome, c.members.filter((i) => i !== m), c.seats - seatsOf(m)));
+  return (outcome.chair?.party == null ? found : found.filter(minimal))
     .sort((a, b) => a.members.length - b.members.length || a.seats - b.seats)
     .slice(0, limit)
     .map((c) => c.members.sort((a, b) => a - b));

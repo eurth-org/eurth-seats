@@ -103,6 +103,9 @@ describe('cleaning an election', () => {
         votesAs: 'percent',
         layout: 'hemicycle',
         coalition: [],
+        chair: false,
+        chairParty: -1,
+        outlines: true,
         parties: [],
       });
     }
@@ -171,7 +174,7 @@ describe('cleaning an election', () => {
     const added = newParty(e);
     expect(added.name).toBe('Party 7');
     expect(e.parties.map((p) => p.colour)).not.toContain(added.colour);
-    expect(newParty(emptyElection())).toEqual({ name: 'Party 1', colour: '#2698d4', votes: 0, seats: 0 });
+    expect(newParty(emptyElection())).toEqual({ name: 'Party 1', colour: '#2698d4', votes: 0, seats: 0, nonVoting: 0, alliance: '' });
   });
 });
 

@@ -7,7 +7,7 @@
  */
 import { markdownTable, markdownText } from '@eurth/style';
 import { coalition } from './coalition';
-import { issueNotes, majoritySentence, title } from './describe';
+import { alliancesSentence, chairSentence, issueNotes, majoritySentence, nonVotingSentence, title } from './describe';
 import { formatNumber, formatPoints, formatShare, seatWords } from './format';
 import { SYSTEM_LABELS, type Election } from './model';
 import { methodSentence, systemCaption, type Outcome } from './results';
@@ -23,6 +23,8 @@ export function markdown(election: Election, outcome: Outcome, link: string): st
   if (hasVotes) head.push('Vote share');
   if (mixed) head.push('Districts', 'List');
   head.push('Seats', 'Seat share');
+  const guests = outcome.nonVoting > 0;
+  if (guests) head.push('Without a vote');
   if (hasVotes) head.push('Difference');
 
   const rows: (string | number)[][] = outcome.parties.map((p) => {
@@ -31,6 +33,7 @@ export function markdown(election: Election, outcome: Outcome, link: string): st
     if (hasVotes) row.push(p.voteShare === null ? '' : formatShare(p.voteShare));
     if (mixed) row.push(p.district, p.list);
     row.push(p.seats, p.seatShare === null ? '' : formatShare(p.seatShare));
+    if (guests) row.push(p.nonVoting > 0 ? p.nonVoting : '');
     if (hasVotes) row.push(p.difference === null ? '' : formatPoints(p.difference));
     return row;
   });
@@ -40,6 +43,7 @@ export function markdown(election: Election, outcome: Outcome, link: string): st
     if (hasVotes) row.push('');
     if (mixed) row.push('', '');
     row.push(outcome.vacant, '');
+    if (guests) row.push('');
     if (hasVotes) row.push('');
     rows.push(row);
   }
@@ -55,6 +59,7 @@ export function markdown(election: Election, outcome: Outcome, link: string): st
   ];
   const majority = majoritySentence(outcome);
   if (majority) lines.push(markdownText(majority), '');
+  for (const extra of [alliancesSentence(outcome), chairSentence(outcome), nonVotingSentence(outcome)]) if (extra) lines.push(markdownText(extra), '');
   if (picked.status !== 'empty' && picked.members.length > 1) lines.push(markdownText(picked.text), '');
   for (const note of issueNotes(election, outcome)) lines.push(`*${markdownText(note)}*`, '');
   lines.push(markdownText(methodSentence(election)), '', `[Open this election in Seats](${link})`);
@@ -71,9 +76,11 @@ const quoted = (value: string | number): string => {
 /** The results table as CSV, for a spreadsheet: one party per line, plain numbers. */
 export function csv(election: Election, outcome: Outcome): string {
   const mixed = election.system === 'mixed';
-  const head = ['Party', 'Colour', 'Votes', 'Vote share %', ...(mixed ? ['Districts', 'List'] : []), 'Seats', 'Seat share %'];
+  const guests = outcome.nonVoting > 0;
+  const allied = outcome.alliances.length > 0;
+  const head = ['Party', 'Colour', 'Votes', 'Vote share %', ...(mixed ? ['Districts', 'List'] : []), 'Seats', 'Seat share %', ...(guests ? ['Without a vote'] : []), ...(allied ? ['Alliance'] : [])];
   const percent = (share: number | null): string => (share === null ? '' : (Math.round(share * 1000) / 10).toFixed(1));
-  const rows = outcome.parties.map((p) => [p.name, p.colour, p.votes, percent(p.voteShare), ...(mixed ? [p.district, p.list] : []), p.seats, percent(p.seatShare)]);
+  const rows = outcome.parties.map((p) => [p.name, p.colour, p.votes, percent(p.voteShare), ...(mixed ? [p.district, p.list] : []), p.seats, percent(p.seatShare), ...(guests ? [p.nonVoting] : []), ...(allied ? [p.alliance] : [])]);
   return [head, ...rows].map((row) => row.map(quoted).join(',')).join('\n') + '\n';
 }
 
@@ -101,8 +108,13 @@ export function json(election: Election, outcome: Outcome, link: string): string
         ...(election.system === 'mixed' ? { districtSeats: p.district, listSeats: p.list, overhang: p.overhang } : {}),
         ...(p.bonus > 0 ? { bonusSeats: p.bonus } : {}),
         ...(p.qualified ? {} : { belowThreshold: true }),
+        ...(p.nonVoting > 0 ? { nonVoting: p.nonVoting } : {}),
+        ...(p.alliance ? { alliance: p.alliance } : {}),
       })),
       vacant: outcome.vacant,
+      ...(outcome.nonVoting > 0 ? { nonVoting: outcome.nonVoting } : {}),
+      ...(outcome.chair ? { presidingOfficer: { breaksTies: true, party: outcome.chair.party === null ? null : outcome.parties[outcome.chair.party]!.name } } : {}),
+      ...(outcome.alliances.length > 0 ? { alliances: outcome.alliances.map((a) => ({ name: a.name, parties: a.members.map((i) => outcome.parties[i]!.name), seats: a.seats })) } : {}),
       link,
     },
     null,

@@ -12,6 +12,7 @@ What's next, and what each release added, is in [roadmap.md](roadmap.md).
 - **Systems:** D'Hondt, Sainte-Laguë, modified Sainte-Laguë, largest remainder with the Hare or the Droop quota, mixed-member systems (district seats entered, list seats worked out, as a top-up or side by side), or seats entered directly for first past the post and anything else. A national threshold and an optional majority bonus.
 - **Results:** votes, seats, both shares and the difference between them, the Gallagher index, and the method explained in one sentence.
 - **The chamber:** a hemicycle in the style of Wikipedia's parliament diagrams, a horseshoe, or Westminster benches, with a majority line.
+- **Beside the seats:** members without a vote, drawn as rings and left out of every count; a presiding officer who sits apart and only breaks ties, drawn as a square; and alliances, each with a line round its parties' seats that can be switched off.
 - **Coalition builder:** pick parties and read, in words, whether they have a majority and by how much.
 - **Take it with you:** a link that holds the whole election; SVG, PNG and WebP in six sizes; the results as Markdown, wikitext, CSV or JSON; a written description; and the nation's profile file.
 
@@ -32,7 +33,7 @@ src/seats/      the logic, free of the page: every file runs the same in the bro
   mixed.ts        mixed-member systems
   results.ts      the count: the results table, majority, hung parliament, the method in a sentence
   coalition.ts    coalition maths
-  chamber.ts      where every seat goes, for the three layouts
+  chamber.ts      where every seat goes, for the three layouts, and the chair, the rings and the alliances' lines
   render.ts       the chamber as a standalone SVG; picture.ts gives it the suite's colours
   describe.ts     the result in words
   wikitext.ts     the wikitext table
@@ -51,7 +52,7 @@ tests/          the logic, the content, and the suite's standard checks of the b
 
 ### The profile
 
-Seats owns the `seats` section of the nation profile (`<nation>.eurth.json`) and leaves every other section as it finds it. It writes the chamber's name, its size, the system, the election's label, the parties that hold seats (largest first, with colour, votes and vote share), the threshold, the majority, a summary and the link that brings the whole election back.
+Seats owns the `seats` section of the nation profile (`<nation>.eurth.json`) and leaves every other section as it finds it. It writes the chamber's name, its size, the system, the election's label, the parties that hold seats (largest first, with colour, votes, vote share, and their alliance and members without a vote where they have them), the threshold, the majority, a summary and the link that brings the whole election back.
 
 From the `government` section, which Governmint owns, it reads the legislature's name and, from Governmint's link, the electoral setting: "winner takes the seat" starts with seats entered directly, "proportional" with D'Hondt, "mixed" with the mixed-member system.
 

@@ -6,10 +6,15 @@
    * redraw the whole house. The stylesheet stills the animation for reduced motion.
    *
    * Colour is never the only key: the key under the chamber names every block, and the whole
-   * picture has a written description.
+   * picture has a written description. The presiding officer's chair is a square, members
+   * without a vote are rings, and an alliance is a line round the outside of its seats.
+   *
+   * wave() is the easter egg: the chamber does a Mexican wave, from left to right.
    */
+  import { calm } from '@eurth/style';
   import type { Chamber } from '../seats/chamber';
   import { formatNumber } from '../seats/format';
+  import { BAND_FONT, bandLabel, ringPath } from '../seats/render';
 
   let {
     chamber,
@@ -17,6 +22,7 @@
     total,
     majority,
     description,
+    alliances = [],
   }: {
     chamber: Chamber;
     /** Name and colour by party index. */
@@ -25,7 +31,11 @@
     majority: number;
     /** What the picture shows, in words. */
     description: string;
+    /** The alliances the chamber's bands refer to, by index. */
+    alliances?: { name: string; seats: number }[];
   } = $props();
+
+  let svg: SVGSVGElement | undefined = $state();
 
   const count = $derived(chamber.seats.length);
   // The whole fill takes under half a second, however large the chamber; very large ones just appear.
@@ -37,11 +47,33 @@
     for (const seat of chamber.seats) seen.set(seat.party, (seen.get(seat.party) ?? 0) + 1);
     return [...seen].map(([party, seats]) => ({ party, seats, name: parties[party]?.name ?? 'Vacant', colour: parties[party]?.colour ?? null }));
   });
+  const extraRadius = $derived(chamber.extraRadius - outline / 2);
+  const chair = $derived(chamber.extras.find((e) => e.kind === 'chair'));
+  const guests = $derived(chamber.extras.filter((e) => e.kind === 'non-voting'));
+  const banded = $derived([...new Set(chamber.bands.map((b) => b.group))].sort((a, b) => a - b).filter((i) => alliances[i]));
+
+  /**
+   * The Mexican wave: every seat rises and sits again, from the left of the chamber to the
+   * right. Returns false, and moves nothing, when motion is switched off.
+   */
+  export function wave(): boolean {
+    if (!svg || calm()) return false;
+    const rise = Math.max(6, chamber.radius * 1.2);
+    for (const seat of svg.querySelectorAll<SVGGraphicsElement>('.seat')) {
+      const x = seat.getBBox().x;
+      seat.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-rise}px)` }, { transform: 'translateY(0)' }], {
+        duration: 420,
+        delay: (x / chamber.width) * 1400,
+        easing: 'ease-in-out',
+      });
+    }
+    return true;
+  }
 </script>
 
 <figure class="chamber">
   <div class="frame">
-    <svg viewBox="0 0 {chamber.width} {chamber.height}" role="img" aria-label={description}>
+    <svg bind:this={svg} viewBox="0 0 {chamber.width} {chamber.height}" role="img" aria-label={description}>
       {#each chamber.marks as mark}
         <line class="majority" x1={mark.x1} y1={mark.y1} x2={mark.x2} y2={mark.y2} />
       {/each}
@@ -56,6 +88,29 @@
           style:--d="{Math.round((seat.order / Math.max(1, count)) * 280)}ms"
         />
       {/each}
+      {#each chamber.bands as band}
+        {@const label = alliances[band.group] ? bandLabel(alliances[band.group]!.name, band.seats, band.label.room) : ''}
+        <path class="band" d={band.line} />
+        {#if label}
+          <text class="band-label" x={band.label.x} y={band.label.y} transform="rotate({band.label.angle} {band.label.x} {band.label.y})" text-anchor="middle" font-size={BAND_FONT}>{label}</text>
+        {/if}
+      {/each}
+      {#each chamber.extras as extra}
+        {#if extra.kind === 'chair'}
+          <rect
+            class="seat"
+            x={extra.x - extraRadius}
+            y={extra.y - extraRadius}
+            width={2 * extraRadius}
+            height={2 * extraRadius}
+            rx={extraRadius * 0.25}
+            fill={parties[extra.party]?.colour ?? 'none'}
+            stroke-width={outline}
+          />
+        {:else}
+          <path class="seat" d={ringPath(extra.x, extra.y, extraRadius)} fill-rule="evenodd" fill={parties[extra.party]?.colour ?? 'none'} stroke-width={outline} />
+        {/if}
+      {/each}
     </svg>
     <!-- The size of the chamber, on its open floor. Real text, so it never shrinks with the picture. -->
     {#if floor}
@@ -66,14 +121,36 @@
     {/if}
   </div>
   <figcaption>
-    {#if !floor}
-      <p class="eu-muted">{formatNumber(total)} {total === 1 ? 'seat' : 'seats'} · {formatNumber(majority)} for a majority</p>
-    {/if}
+    <!-- Under the picture when the floor has no room for it: always for Westminster and tiny arches, and on a narrow screen. -->
+    <p class="eu-muted total" class:narrow={floor !== null}>{formatNumber(total)} {total === 1 ? 'seat' : 'seats'} · {formatNumber(majority)} for a majority</p>
     <ul class="key">
       {#each drawn as block (block.party)}
         <li><span class="eu-swatch" class:empty={block.colour === null} style:--swatch={block.colour ?? 'transparent'}></span> {block.name} <strong>{formatNumber(block.seats)}</strong></li>
       {/each}
     </ul>
+    <!-- What the other marks mean: the square, the rings, the lines. -->
+    {#if chair || guests.length > 0 || banded.length > 0}
+      <ul class="key">
+        {#if chair}
+          <li>
+            <svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><rect class="seat" x="2" y="2" width="16" height="16" rx="2" fill={parties[chair.party]?.colour ?? 'none'} stroke-width="1.5" /></svg>
+            Presiding officer, breaks ties{parties[chair.party] ? ` (${parties[chair.party]!.name})` : ''}
+          </li>
+        {/if}
+        {#if guests.length > 0}
+          <li>
+            <svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path class="ring" d={ringPath(10, 10, 9)} fill-rule="evenodd" /></svg>
+            Non-voting <strong>{formatNumber(guests.length)}</strong>
+          </li>
+        {/if}
+        {#each banded as group (group)}
+          <li>
+            <svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path class="band" d="M2 10h16" /></svg>
+            {alliances[group]!.name} <strong>{formatNumber(alliances[group]!.seats)}</strong>
+          </li>
+        {/each}
+      </ul>
+    {/if}
   </figcaption>
 </figure>
 
@@ -83,6 +160,7 @@
     flex-direction: column;
     gap: var(--space-3);
     margin: 0;
+    container-type: inline-size;
   }
 
   svg {
@@ -94,6 +172,52 @@
 
   .frame {
     position: relative;
+  }
+
+  /* The floor's label is real text and keeps its size, so on a narrow screen it would cover
+     the seats and the chair: there, the same words go under the picture instead. */
+  .total.narrow {
+    display: none;
+  }
+
+  @container (max-width: 30rem) {
+    .frame .floor {
+      display: none;
+    }
+
+    .total.narrow {
+      display: block;
+    }
+  }
+
+  .band {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+
+  .band-label {
+    fill: var(--ink);
+  }
+
+  /* The picture shrinks with the page and its lettering with it: once the labels along the
+     lines would be too small to read, the key under the chamber says it alone. */
+  @container (max-width: 34rem) {
+    .band-label {
+      display: none;
+    }
+  }
+
+  .ring {
+    fill: var(--ink-muted);
+  }
+
+  .mark {
+    flex: none;
+    width: var(--space-4);
+    height: var(--space-4);
+    max-height: none;
   }
 
   .seat {
@@ -166,6 +290,11 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+  }
+
+  /* Round, as the seats are: the square is the presiding officer's. */
+  .key .eu-swatch {
+    border-radius: var(--radius-full);
   }
 
   .eu-swatch.empty {

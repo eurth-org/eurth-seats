@@ -24,7 +24,7 @@ import { encodeElection } from '../seats/link';
 import { cleanElection, defaultElection } from '../seats/model';
 import { count } from '../seats/results';
 
-const updated = '2026-11-22';
+const updated = '2026-11-28';
 const headline = 'How electoral systems turn votes into seats';
 const description =
   "How votes become seats: proportional, majoritarian and mixed systems; D'Hondt, Sainte-Laguë and largest remainder worked through; thresholds and coalition maths.";
@@ -54,6 +54,26 @@ const art = {
   hemicycle: illustrate(teland, { layout: 'hemicycle' }),
   horseshoe: illustrate(teland, { layout: 'horseshoe' }),
   benches: illustrate(example('brackland'), { layout: 'westminster' }),
+  // Teland again, with what sits beside the seats: two alliances, a chair and three delegates.
+  beside: illustrate({
+    ...teland,
+    election: 'Alliances, a chair and three delegates',
+    chair: true,
+    chairParty: 2,
+    parties: teland.parties.map((p, i) => ({ ...p, alliance: i < 2 ? 'Left Bloc' : i < 4 ? 'Centre-right pact' : '', nonVoting: i === 4 ? 3 : 0 })),
+  }),
+  level: illustrate({
+    chamber: 'Senate of the Twin Shores',
+    election: 'Fifty each',
+    size: 100,
+    system: 'direct',
+    chair: true,
+    chairParty: 0,
+    parties: [
+      { name: 'Lakeside Union', seats: 50, colour: '#2698d4' },
+      { name: 'Highland Party', seats: 50, colour: '#806220' },
+    ],
+  }),
 };
 const sections = [
   { id: 'families', label: 'Three families' },
@@ -66,6 +86,7 @@ const sections = [
   { id: 'mixed', label: 'Mixed-member systems' },
   { id: 'coalitions', label: 'Coalition maths' },
   { id: 'room', label: 'The shape of the room' },
+  { id: 'beside', label: 'Beside the seats' },
   { id: 'measuring', label: 'Measuring the distortion' },
   { id: 'choosing', label: 'Choosing for your nation' },
   { id: 'sources', label: 'Sources' },
@@ -388,6 +409,42 @@ const compared = (
     <Figure caption="Westminster benches: the government above the aisle, everyone else below.">
       <a href={art.benches.href}><img src={art.benches.src} alt={art.benches.alt} width="1200" height="630" loading="lazy" /></a>
     </Figure>
+
+    <h2 id="beside">Beside the seats</h2>
+    <p>
+      Not everyone in the room has a seat like the others, and a chart that pretends otherwise gets the majority wrong. Seats draws three things apart from
+      the seats.
+    </p>
+    <p>
+      <strong>Members without a vote.</strong> A <a href={term('non-voting-member')}>non-voting member</a> sits and speaks but is not counted when the house
+      divides. The United States House has six, for the capital and the territories; Cyprus seats three observers for its Armenian, Latin and Maronite
+      communities; the six members whom Brussels sends to the Flemish Parliament vote on some matters and not on others. Seats draws them as rings, in a row
+      under the chamber or on the cross benches of a Westminster house, and leaves them out of every total: the size, the shares and the majority.
+    </p>
+    <p>
+      <strong>A presiding officer who only breaks ties.</strong> Most Speakers are members who vote like anyone else, or by custom hardly ever, and need no
+      mark of their own. A few are not members at all. The Vice President of the United States presides over the Senate and votes only when it is level:
+      that <a href={term('casting-vote')}>casting vote</a> is why 50 senators out of 100 can be enough. Set the
+      <a href={term('presiding-officer')}>presiding officer</a> apart in Seats and the chair is drawn as a square, outside the count, and a party or coalition
+      with exactly half the seats and the chair on its side is said to carry the house.
+    </p>
+    <div class="eu-figures">
+      <Figure caption="Teland with two alliances, a Liberal in the chair and three delegates without a vote.">
+        <a href={art.beside.href}><img src={art.beside.src} alt={art.beside.alt} width="1200" height="630" loading="lazy" /></a>
+      </Figure>
+      <Figure caption="Fifty each: the chair's casting vote decides, so this house is not hung.">
+        <a href={art.level.href}><img src={art.level.src} alt={art.level.alt} width="1200" height="630" loading="lazy" /></a>
+      </Figure>
+    </div>
+    <p>
+      <strong>Alliances.</strong> Parties often stand together and still keep their own seats: a bloc, a pact, a common front. Give each party the name of
+      its <a href={term('alliance')}>alliance</a> and Seats draws a line round the outside of their seats and adds them up. An alliance is a label, not a
+      government. Whether it has the numbers is for the coalition builder, where each alliance is one click.
+    </p>
+    <Note>
+      A member who chairs the house and votes only on a tie, as the Speaker of the British Commons does by custom, still holds a seat. Count them with their
+      party, or give the Speaker a party of one.
+    </Note>
 
     <h2 id="measuring">Measuring the distortion</h2>
     <p>

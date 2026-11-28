@@ -5,7 +5,7 @@
    */
   import { faTableList } from '@fortawesome/free-solid-svg-icons';
   import Icon from '@eurth/style/components/Icon.svelte';
-  import { issueNotes } from '../seats/describe';
+  import { allianceWords, chairSentence, issueNotes } from '../seats/describe';
   import { formatNumber, formatPercent, formatPoints, formatShare } from '../seats/format';
   import type { Election } from '../seats/model';
   import { methodSentence, type Outcome } from '../seats/results';
@@ -16,6 +16,7 @@
   const counts = $derived(election.votesAs === 'counts');
   const mixed = $derived(election.system === 'mixed');
   const notes = $derived(issueNotes(election, outcome));
+  const guests = $derived(outcome.nonVoting > 0);
   const sum = (pick: (p: Outcome['parties'][number]) => number): number => outcome.parties.reduce((total, p) => total + pick(p), 0);
 </script>
 
@@ -35,6 +36,7 @@
           {/if}
           <th scope="col" class="n">Seats</th>
           <th scope="col" class="n">Seat share</th>
+          {#if guests}<th scope="col" class="n">Without a vote</th>{/if}
           {#if hasVotes}<th scope="col" class="n"><abbr title="Seat share minus vote share, in percentage points">Difference</abbr></th>{/if}
         </tr>
       </thead>
@@ -48,6 +50,7 @@
               {/if}
               {#if party.bonus > 0}<span class="eu-help">includes {party.bonus} bonus {party.bonus === 1 ? 'seat' : 'seats'}</span>{/if}
               {#if party.overhang > 0}<span class="eu-help">{party.overhang} overhang</span>{/if}
+              {#if party.alliance}<span class="eu-help">{party.alliance}</span>{/if}
             </th>
             {#if hasVotes && counts}<td class="n">{formatNumber(party.votes)}</td>{/if}
             {#if hasVotes}<td class="n">{party.voteShare === null ? '' : formatShare(party.voteShare)}</td>{/if}
@@ -57,6 +60,7 @@
             {/if}
             <td class="n seats" data-seats-of={party.index}><strong>{formatNumber(party.seats)}</strong></td>
             <td class="n">{party.seatShare === null ? '' : formatShare(party.seatShare)}</td>
+            {#if guests}<td class="n">{party.nonVoting > 0 ? formatNumber(party.nonVoting) : ''}</td>{/if}
             {#if hasVotes}<td class="n">{party.difference === null ? '' : formatPoints(party.difference)}</td>{/if}
           </tr>
         {/each}
@@ -68,6 +72,7 @@
             {#if mixed}<td></td><td></td>{/if}
             <td class="n">{formatNumber(outcome.vacant)}</td>
             <td></td>
+            {#if guests}<td></td>{/if}
             {#if hasVotes}<td></td>{/if}
           </tr>
         {/if}
@@ -83,12 +88,25 @@
           {/if}
           <td class="n"><strong>{formatNumber(outcome.total)}</strong></td>
           <td class="n">{outcome.seated > 0 ? '100.0%' : ''}</td>
+          {#if guests}<td class="n">{formatNumber(outcome.nonVoting)}</td>{/if}
           {#if hasVotes}<td></td>{/if}
         </tr>
       </tfoot>
     </table>
   </div>
 
+  {#if outcome.alliances.length > 0}
+    <div class="eu-stack alliances">
+      <p class="eu-label" id="alliances-title">Alliances</p>
+      <ul aria-labelledby="alliances-title">
+        {#each outcome.alliances as alliance (alliance.name)}
+          <li>{allianceWords(outcome, alliance)}.</li>
+        {/each}
+      </ul>
+    </div>
+  {/if}
+  {#if outcome.chair}<p>{chairSentence(outcome)}</p>{/if}
+  {#if guests}<p>Members without a vote sit in the chamber but are in none of the seats, shares or majorities here.</p>{/if}
   <p class="method">{methodSentence(election)}</p>
   {#if outcome.gallagher !== null}
     <p class="eu-muted">
@@ -140,6 +158,15 @@
   tfoot td {
     border-bottom: 0;
     font: var(--type-label);
+  }
+
+  .alliances {
+    gap: var(--space-1);
+  }
+
+  ul {
+    margin: 0;
+    padding-inline-start: var(--space-5);
   }
 
   .n {

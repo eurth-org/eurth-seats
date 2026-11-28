@@ -36,6 +36,13 @@ export interface Party {
   votes: number;
   /** Seats typed in: every seat when the system is direct, district seats when it is mixed. Otherwise unused. */
   seats: number;
+  /**
+   * Members who sit in the chamber without a vote: delegates, observers, spokespeople. They are
+   * drawn apart from the seats and count towards nothing: not the chamber's size, not a majority.
+   */
+  nonVoting: number;
+  /** The alliance the party belongs to, by name: parties with the same name (in any case) are allies. "" for none. */
+  alliance: string;
 }
 
 export interface Election {
@@ -58,6 +65,16 @@ export interface Election {
   layout: Layout;
   /** The parties picked in the coalition builder, by their place in the list. */
   coalition: number[];
+  /**
+   * True when the presiding officer sits apart from the members and votes only to break a tie,
+   * as the Vice President does in the United States Senate. False when the chair is simply one
+   * of the members, and nothing more is drawn or counted.
+   */
+  chair: boolean;
+  /** The presiding officer's party, by its place in the list, or -1 for none. Only read when `chair` is true. */
+  chairParty: number;
+  /** Draw a line round each alliance in the chamber. On by default; it only shows once a party names an alliance. */
+  outlines: boolean;
   /** Parties in the order they sit, left to right. */
   parties: Party[];
 }
@@ -68,6 +85,9 @@ export const MAX_NAME = 60;
 export const MAX_TITLE = 80;
 export const MAX_VOTES = 1e12;
 export const MAX_THRESHOLD = 50;
+/** Non-voting members, for each party. */
+export const MAX_NON_VOTING = 100;
+export const MAX_ALLIANCE = 40;
 
 export const SYSTEM_LABELS: Record<SystemId, string> = {
   dhondt: "D'Hondt",
@@ -118,6 +138,8 @@ export function cleanParty(value: unknown, index: number, votesAs: VotesAs): Par
     colour: cleanColour(o.colour, defaultColour(index)),
     votes: cleanVotes(o.votes, votesAs),
     seats: whole(o.seats, 0, MAX_SIZE, 0),
+    nonVoting: whole(o.nonVoting, 0, MAX_NON_VOTING, 0),
+    alliance: cleanText(o.alliance, MAX_ALLIANCE),
   };
 }
 
@@ -142,6 +164,9 @@ export function cleanElection(value: unknown): Election {
     votesAs,
     layout: oneOf(o.layout, LAYOUTS, 'hemicycle'),
     coalition: [...new Set(picked)].sort((a, b) => a - b),
+    chair: o.chair === true,
+    chairParty: typeof o.chairParty === 'number' && Number.isInteger(o.chairParty) && o.chairParty >= 0 && o.chairParty < parties.length ? o.chairParty : -1,
+    outlines: o.outlines !== false,
     parties,
   };
 }
@@ -180,7 +205,7 @@ export function newParty(election: Election): Party {
   const used = new Set(election.parties.map((p) => p.colour));
   let colour = defaultColour(index);
   for (let i = 0; i < 10 && used.has(colour); i++) colour = defaultColour(index + i + 1);
-  return { name: `Party ${index + 1}`, colour, votes: 0, seats: 0 };
+  return { name: `Party ${index + 1}`, colour, votes: 0, seats: 0, nonVoting: 0, alliance: '' };
 }
 
 /**
@@ -196,22 +221,48 @@ export function isFormula(system: SystemId): system is FormulaId {
   return (FORMULAS as readonly string[]).includes(system);
 }
 
-/** The election without the party at this place. Coalition picks keep pointing at the same parties. */
+/**
+ * The election without the party at this place. Coalition picks and the presiding officer keep
+ * pointing at the same parties; a presiding officer from the party removed is left without one.
+ */
 export function removeParty(election: Election, index: number): Election {
   if (index < 0 || index >= election.parties.length) return election;
+  const chair = election.chairParty;
   return {
     ...election,
     parties: election.parties.filter((_, i) => i !== index),
     coalition: election.coalition.filter((i) => i !== index).map((i) => (i > index ? i - 1 : i)),
+    chairParty: chair === index ? -1 : chair > index ? chair - 1 : chair,
   };
 }
 
-/** The election with a party moved one place left (-1) or right (+1) in the chamber. Coalition picks follow their parties. */
+/** The election with a party moved one place left (-1) or right (+1) in the chamber. Coalition picks and the presiding officer follow their parties. */
 export function moveParty(election: Election, index: number, by: -1 | 1): Election {
   const to = index + by;
   if (index < 0 || index >= election.parties.length || to < 0 || to >= election.parties.length) return election;
   const parties = [...election.parties];
   [parties[index], parties[to]] = [parties[to]!, parties[index]!];
   const follow = (i: number): number => (i === index ? to : i === to ? index : i);
-  return { ...election, parties, coalition: election.coalition.map(follow).sort((a, b) => a - b) };
+  return { ...election, parties, coalition: election.coalition.map(follow).sort((a, b) => a - b), chairParty: follow(election.chairParty) };
+}
+
+/** One alliance: the parties that name it, in list order. */
+export interface AllianceGroup {
+  /** As the first party to name it spelled it. */
+  name: string;
+  /** The parties in it, by their place in the list. */
+  members: number[];
+}
+
+/** The alliances the parties name, in the order they first appear. Names match in any case. */
+export function alliancesOf(parties: readonly Pick<Party, 'alliance'>[]): AllianceGroup[] {
+  const groups = new Map<string, AllianceGroup>();
+  parties.forEach((party, index) => {
+    const key = party.alliance.toLowerCase();
+    if (!key) return;
+    const group = groups.get(key);
+    if (group) group.members.push(index);
+    else groups.set(key, { name: party.alliance, members: [index] });
+  });
+  return [...groups.values()];
 }
