@@ -12,7 +12,7 @@ Check (pages and components), build, 300 tests, axe (five pages, both themes) an
 
 ## Next
 
-- **Ask the member who suggested 0.3.0's features whether they do the job**: non-voting members, the tie-breaking chair and alliances were built from a description, not from the diagrams they had in mind.
+- **Ask Fjana, who suggested 0.3.0's features, whether they do the job**: non-voting members, the tie-breaking chair and alliances were built from a description, not from the diagrams they had in mind.
 - **Try the remaining controls by hand:** the three downloads in each size, Copy picture, saving and loading a profile, dropping a profile on the window, and the whole page with a screen reader. Of 0.3.0, the new fields were tried through links and the wave by its keys on 28 November; typing an alliance and ticking the two new pills by hand were not. Tried on the live site on 15 November and working: the coalition builder and its shortcuts, the three layouts, pasting results, switching systems, the presets, reloading from the link, the share dialog's links and "Hung."; on 22 November, Random with its one warning and the Export card's four formats.
 - **The launch workflow still runs on 10 December** and simply deploys again (Stijn decided on 15 November to keep the site public until then). Delete `.github/workflows/launch.yml` afterwards.
 - **Propose the extra profile fields to `@eurth/profile`:** `threshold`, `systemId`, `bonus`, `majority`, and `votes` and `voteShare` on each party. Seats writes them already (unknown keys are kept); the schema should describe them.
@@ -31,7 +31,7 @@ Check (pages and components), build, 300 tests, axe (five pages, both themes) an
 
 ## 28 November 2026: 0.3.0
 
-Three things a member of the Eurth community missed in every parliament-diagram tool, the evening after Seats went up, and two that Stijn promised in reply.
+Three things Fjana (Walneria) missed in every parliament-diagram tool, the evening after Seats went up, and two that Stijn promised in reply.
 
 - **Members without a vote.** Tick "Members without a vote" under the parties and give each party its delegates, observers or spokespeople. They are drawn as rings, in a row under a hemicycle or a horseshoe and on the cross benches at the far end of a Westminster house, and are in no count: not the chamber's size, the shares or the majority.
 - **A presiding officer who only breaks ties.** "Sits apart, and only breaks ties" draws the chair as a square (on the floor of a hemicycle, at the open end of a horseshoe, at the head of Westminster's aisle), outside the count, in its party's colour or in none. A party or coalition with exactly half the seats and the chair on its side carries the house: it is not called hung, the coalition builder says so, and the smallest majorities include it.
