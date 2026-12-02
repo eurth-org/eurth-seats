@@ -7,7 +7,6 @@ import Page from '@eurth/style/components/Page.astro';
 import PageHead from '@eurth/style/components/PageHead.astro';
 import { site } from '../../eurth.config.mjs';
 import mark from '../assets/mark.svg?raw';
-import StickyBrand from '../components/StickyBrand.astro';
 import { EXAMPLES } from '../content/examples';
 import { GLOSSARY, inSentence } from '../content/glossary';
 import { illustrate, type Illustration } from '../content/pictures';
@@ -60,7 +59,6 @@ const art: Record<string, Illustration> = {
 >
   <!-- Seats' own mark, in front of its name: a red leather armchair with the yurt on its back. -->
   <Fragment slot="mark" set:html={mark} />
-  <StickyBrand />
   <PageHead site={site} kicker="Glossary" title={name}>
     <Fragment slot="lead">
       The words of electoral arithmetic, in a sentence or two each. The <a href="/guide/">guide</a> shows how they fit together, with worked examples; the

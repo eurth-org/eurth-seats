@@ -30,7 +30,7 @@
   } from '@fortawesome/free-solid-svg-icons';
   import { createProfile, getSection, setSection, type EurthProfile } from '@eurth/profile';
   import ProfileButtons from '@eurth/profile/ProfileButtons.svelte';
-  import { PICTURE_SIZES, download, fileSlug, getPrefs, niceWatcher, pictureFilename, stateFromLocation, stateToLocation, svgToPicture, toast } from '@eurth/style';
+  import { PICTURE_SIZES, download, fileSlug, getPrefs, niceWatcher, pictureFilename, shortcutsOn, stateFromLocation, stateToLocation, svgToPicture, toast } from '@eurth/style';
   import ExportPanel, { type ExportFormat } from '@eurth/style/components/ExportPanel.svelte';
   import Icon from '@eurth/style/components/Icon.svelte';
   import Line from '@eurth/style/components/Line.svelte';
@@ -124,8 +124,11 @@
     ready = true;
 
     // An easter egg: type "ola" (or "wave") anywhere but in a field, and the chamber does one.
+    // Letters typed on their own are single-key shortcuts, so About's switch turns this off too
+    // (WCAG 2.1.4). Being an egg, it is not in the list of keys there.
     let typed = '';
     const keys = (event: KeyboardEvent) => {
+      if (!shortcutsOn()) return;
       if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.target instanceof HTMLElement && event.target.matches('input, textarea, select, [contenteditable]')) return;
       typed = (typed + event.key.toLowerCase()).slice(-4);
@@ -782,13 +785,17 @@
     min-width: 0;
   }
 
-  /* On a wide screen the chamber follows the reader down the settings, under the bar that
-     stays at the top (--seats-masthead, see StickyBrand.astro). It is kept short enough to be
-     seen whole; on a screen too short even for that, the card scrolls by itself. */
+  /* On a wide screen the chamber follows the reader down the settings, under the shell's
+     header: the name's line, and the blue bar while it shows (--eu-sticky-top, which the shell
+     keeps true and glides; HANDBOOK.md, Shell). The card moves down with the bar. The picture
+     is sized for the tallest the header gets (--tallest), so it is seen whole either way and
+     doesn't change size as the bar comes and goes; on a screen too short even for that, the
+     card scrolls by itself. */
   @media (min-width: 901px) {
     .picture {
-      --stuck: calc(var(--seats-masthead, 0px) + var(--space-4));
-      --chamber-max: max(12rem, min(70vh, calc(100dvh - var(--stuck) - 27rem)));
+      --stuck: calc(var(--eu-sticky-top, 0px) + var(--space-4));
+      --tallest: calc(var(--eu-topbar-height, 0px) + var(--eu-name-height, 0px) + var(--space-4));
+      --chamber-max: max(12rem, min(70vh, calc(100dvh - var(--tallest) - 27rem)));
       position: sticky;
       top: var(--stuck);
       max-height: calc(100dvh - var(--stuck) - var(--space-4));

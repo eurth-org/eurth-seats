@@ -23,6 +23,12 @@ export const site = defineSite({
   repo: 'https://github.com/eurth-org/eurth-seats',
   category: 'UtilitiesApplication',
   ogAlt: 'Seats, by Eurth, at seats.eurth.org: its mark, a red leather armchair with the Eurth yurt on its back, beside a parliament chart of 120 seats in a hemicycle, five parties from left to right, with a line at the majority.',
+  // For the About window that comes with every page (the About pill, the "?" button, the ? key).
+  // Seats has no keyboard shortcuts of its own to list.
+  about: [
+    'List your parties and their votes, pick an electoral system, and Seats works out who gets how many seats and draws the chamber: a hemicycle, a horseshoe or Westminster benches. Then try coalitions until one has a majority.',
+    "It can also show members without a vote, a presiding officer who only breaks ties, and alliances. Take the result with you as a link, a picture, a table for the forum or the wiki, or your nation's profile file.",
+  ],
   llms:
     "Seats turns votes into seats (D'Hondt, Sainte-Laguë, modified Sainte-Laguë, largest remainder with the Hare and Droop quotas, mixed-member systems, or seats entered directly), draws the chamber as a hemicycle, a horseshoe or Westminster benches, and works out coalitions. Beside the seats it can show members without a vote, a presiding officer who only breaks ties, and alliances of parties.\n\nAn election lives in its link: https://seats.eurth.org/?d=1.<state>. The guide explains every formula with worked examples; the glossary defines every term.",
 });
