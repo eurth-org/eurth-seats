@@ -6,13 +6,17 @@ Three parts: what comes next, what each release added (newest first), and what's
 
 ## Pick up here
 
-Seats is built and **live at seats.eurth.org since 15 November 2026** (0.3.2 since 2 December): Stijn asked for it to be put up ahead of its door, so it was deployed by hand (`npm run deploy`). Until the door opens on 11 December, CI checks and tests every push but does not deploy; **deploy by hand after a change**. From the door on, CI and the nightly run deploy by themselves.
+Seats is built and **live at seats.eurth.org since 15 November 2026** (0.4.0 since 2 December): Stijn asked for it to be put up ahead of its door, so it was deployed by hand (`npm run deploy`). Until the door opens on 11 December, CI checks and tests every push but does not deploy; **deploy by hand after a change**. From the door on, CI and the nightly run deploy by themselves.
 
 Check (pages and components), build, 306 tests, axe (five pages, both themes) and the smoke test pass. Start with the first items of "Next".
 
 ## Next
 
-- **Move onto the shared layouts of `@eurth/style` 1.13.0:** `MakerPage`, `MakerLayout` (with `pin`), `Section`, `Downloads`, `SaveShareCard` and `ExportCard` for the calculator, and `GuidePage`, `GlossaryPage` and `GalleryPage` for the written pages, then delete the layout from `src/ui/Calculator.svelte`'s own styles. What a tool imports updates by itself each night; what it wrote itself never does. The steps, and what fits Seats, are in the last comment of eurth-org/eurth-seats#1. With it, grant `issues: write` in `.github/workflows/nightly.yml`, so a nightly update that was held back says why in an issue.
+- **Tell `eurth-org/eurth-style` what the shared layouts lack**, as the handbook asks of a tool that doesn't quite fit (found in 0.4.0; not yet reported there):
+  - *A place for more result cards before "Save & share".* `MakerLayout` puts its default slot after the `after` cards, which would send the results table and the coalition builder below "Export". Seats puts all four cards in `after` instead, two abreast.
+  - *A picture in a glossary card that is a link.* Seats' glossary pictures used to open in the calculator; `GlossaryPage` takes a picture but no address for it, so they no longer do. The guide's and the examples' pictures still open.
+  - *A tile with more than a name and a note.* The examples lost their kicker (the family of systems, now the note's first words) and their line of results, and are four narrow tiles to a row where Seats had two wide ones.
+  - *Two short fields side by side in a section.* Threshold and bonus seats shared a row; every field now has a row of its own.
 - **On a wide screen under about 780px high, the chamber's card scrolls inside itself while the blue bar is back** (it fits again once the bar leaves). The picture is already at its smallest there (12rem); the card's own controls would have to give way to fix it.
 - **Ask Fjana, who suggested 0.3.0's features, whether they do the job**: non-voting members, the tie-breaking chair and alliances were built from a description, not from the diagrams they had in mind.
 - **Try the remaining controls by hand:** the three downloads in each size, Copy picture, saving and loading a profile, dropping a profile on the window, and the whole page with a screen reader. Of 0.3.0, the new fields were tried through links and the wave by its keys on 28 November; typing an alliance and ticking the two new pills by hand were not. Tried on the live site on 15 November and working: the coalition builder and its shortcuts, the three layouts, pasting results, switching systems, the presets, reloading from the link, the share dialog's links and "Hung."; on 22 November, Random with its one warning and the Export card's four formats.
@@ -30,6 +34,15 @@ Check (pages and components), build, 306 tests, axe (five pages, both themes) an
 - **Seat change since the last election** (+3, −5) in the table and the wikitext.
 - **A sound for the signature touch**, behind the footer's sound switch: a gavel when a majority forms.
 - **Launch chores:** submit the sitemap in Search Console, add Seats to status.eurth.org and Eurth's Worldbuilding Tools docs, announce it on the forum and Discord when its door opens.
+
+## 2 December 2026: 0.4.0
+
+Seats moves onto the layouts of `@eurth/style` 1.13.0, so a change to how every tool is arranged reaches Seats on its next nightly update with no work here (eurth-org/eurth-seats#1).
+
+- **The calculator is `MakerLayout`** with `pin`: its toolbar, the settings in three `Section`s beside the chamber, and under both the results, the coalition builder, `SaveShareCard` and `ExportCard`. The row that saves the picture is `Downloads`. The calculator's own styles went from 185 lines to 99: a party's row, the chamber's name, and how tall the chamber's card may grow.
+- **The pages are the suite's:** `MakerPage` for the start page, `GuidePage`, `GlossaryPage` (the terms and their pictures as data) and `GalleryPage` for the examples. They write the structured data and the closing "Try it" themselves.
+- **What changed on the page:** every field in a section has a row of its own; the examples are four tiles to a row, with fewer words on each; the glossary's pictures no longer open in the calculator, and its "See also" lines are lists of names. What the layouts lack for Seats is under "Next".
+- **The nightly run may open an issue** (`issues: write` in `nightly.yml`): once the door is open, an update of the shared packages that fails the accessibility checks or the smoke test is held back, and the issue says why.
 
 ## 2 December 2026: 0.3.2
 

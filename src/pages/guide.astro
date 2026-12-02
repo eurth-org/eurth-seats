@@ -1,16 +1,13 @@
 ---
 // The guide: how votes become seats, with every formula worked through on the same small
-// election. The tables (Working.astro) and the pictures (illustrate()) are made at build time
+// election. GuidePage lays it out (the head, the text with "On this page" beside it, what to do
+// next). The tables (Working.astro) and the pictures (illustrate()) are made at build time
 // by the calculator's own code, and each worked example is held to its result by
 // tests/content.test.ts. Every picture opens in the calculator.
-import { article, ref, wikipedia } from '@eurth/style/build';
+import { ref, wikipedia } from '@eurth/style/build';
 import Figure from '@eurth/style/components/Figure.astro';
-import Line from '@eurth/style/components/Line.astro';
+import GuidePage from '@eurth/style/components/GuidePage.astro';
 import Note from '@eurth/style/components/Note.astro';
-import Page from '@eurth/style/components/Page.astro';
-import PageHead from '@eurth/style/components/PageHead.astro';
-import Toc from '@eurth/style/components/Toc.astro';
-import { lineEdit } from '@eurth/style/line';
 import { site } from '../../eurth.config.mjs';
 import mark from '../assets/mark.svg?raw';
 import Working from '../components/Working.astro';
@@ -107,27 +104,19 @@ const compared = (
 ).map(([formula, name, leans]) => ({ name, leans, seats: allocate(formula, votes, saltmarsh.size).seats }));
 ---
 
-<Page
+<GuidePage
   site={site}
   title={headline}
   description={description}
-  crumbs={[{ name: 'Guide', path: '/guide/' }]}
-  jsonld={[article(site, { headline, path: '/guide/', description, updated })]}
+  updated={updated}
+  lead="An election ends with a pile of votes. A parliament needs a list of members. Everything in between is arithmetic, and the arithmetic a country chooses shapes its politics for generations. This guide works through each method on the same small election, so you can pick one for your nation and know what it will do."
+  sections={sections}
+  next={{ label: 'Open the calculator' }}
 >
   <!-- Seats' own mark, in front of its name: a red leather armchair with the yurt on its back. -->
   <Fragment slot="mark" set:html={mark} />
-  <PageHead
-    site={site}
-    kicker="Guide"
-    title={headline}
-    updated={updated}
-    lead="An election ends with a pile of votes. A parliament needs a list of members. Everything in between is arithmetic, and the arithmetic a country chooses shapes its politics for generations. This guide works through each method on the same small election, so you can pick one for your nation and know what it will do."
-  >
-    <a slot="art" href={art.teland.href}><img src={art.teland.src} alt={art.teland.alt} width="1200" height="630" /></a>
-  </PageHead>
+  <a slot="art" href={art.teland.href}><img src={art.teland.src} alt={art.teland.alt} width="1200" height="630" /></a>
 
-  <div class="eu-article">
-    <article class="eu-prose">
     <h2 id="families">Three families</h2>
     <p>Every electoral system answers one question: who gets the seat? There are three broad answers.</p>
     <ul>
@@ -487,19 +476,9 @@ const compared = (
         <a href={wikipedia('Apportionment paradox', site.host)}>Apportionment paradox</a> and <a href={wikipedia('Gallagher index', site.host)}>Gallagher index</a>.
       </li>
     </ul>
-    </article>
-    <Toc items={sections} />
-  </div>
-
-  <div class="eu-next">
-    <div class="eu-next-words">
-      <h2>Try it</h2>
-      <p>
-        Whatever you choose, try it with your parties' numbers, or start from one of the <a href="/examples/">examples</a>. The
-        <a href="/glossary/">glossary</a> has every term in one place. When the chamber looks right, give it a country: <a href="https://eurth.org">Eurth</a>
-        has a world for it to live in.
-      </p>
-    </div>
-    <a class="eu-btn eu-btn--primary" href="/"><Line icon={lineEdit} /> Open the calculator</a>
-  </div>
-</Page>
+  <Fragment slot="next">
+    Whatever you choose, try it with your parties' numbers, or start from one of the <a href="/examples/">examples</a>. The
+    <a href="/glossary/">glossary</a> has every term in one place. When the chamber looks right, give it a country: <a href="https://eurth.org">Eurth</a>
+    has a world for it to live in.
+  </Fragment>
+</GuidePage>

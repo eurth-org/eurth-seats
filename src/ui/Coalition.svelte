@@ -5,6 +5,7 @@
    */
   import { faCheck, faHandshake } from '@fortawesome/free-solid-svg-icons';
   import Icon from '@eurth/style/components/Icon.svelte';
+  import Section from '@eurth/style/components/Section.svelte';
   import { coalition, minimalWinning } from '../seats/coalition';
   import type { Outcome } from '../seats/results';
 
@@ -21,8 +22,7 @@
   }
 </script>
 
-<section class="eu-card" aria-labelledby="coalition-title">
-  <h3 class="eu-card-title" id="coalition-title"><Icon icon={faHandshake} /> Coalition builder</h3>
+<Section title="Coalition builder" icon={faHandshake}>
   <p class="eu-help">Pick parties to see whether they have a majority together, and by how many seats.</p>
   {#if seated.length === 0}
     <p class="eu-muted">Once seats are filled, pick parties here to see whether they have a majority together.</p>
@@ -71,7 +71,7 @@
       </div>
     {/if}
   {/if}
-</section>
+</Section>
 
 <style>
   p {

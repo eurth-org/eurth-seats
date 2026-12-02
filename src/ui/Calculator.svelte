@@ -6,8 +6,9 @@
    *   - Nothing is stored: "save" is the link, a picture, text to paste or the nation's profile file.
    *   - What is typed is kept as typed; everything counted, drawn or shared goes through
    *     cleanElection first, and the fields are tidied when focus leaves them.
-   *   - Settings that belong together share a card, numbered in the order to take them; the
-   *     result leaves in two cards, "Save & share" and "Export", as the handbook asks.
+   *   - The arrangement is the suite's (MakerLayout, Section, Downloads, SaveShareCard, ExportCard),
+   *     so it changes with every other tool's. The styles here are for what only Seats has: a
+   *     party's row, and how tall the chamber's card may grow.
    *   - Only tokens and eu- classes: the only colours of its own are the parties', which are data.
    */
   import { faMarkdown, faWikipediaW } from '@fortawesome/free-brands-svg-icons';
@@ -18,25 +19,25 @@
     faCheck,
     faFileCode,
     faFileCsv,
-    faFileExport,
     faLandmark,
     faPaste,
     faPeopleGroup,
     faPlus,
     faRotateLeft,
     faScaleBalanced,
-    faShareNodes,
     faTrashCan,
   } from '@fortawesome/free-solid-svg-icons';
   import { createProfile, getSection, setSection, type EurthProfile } from '@eurth/profile';
   import ProfileButtons from '@eurth/profile/ProfileButtons.svelte';
   import { PICTURE_SIZES, download, fileSlug, getPrefs, niceWatcher, pictureFilename, shortcutsOn, stateFromLocation, stateToLocation, svgToPicture, toast } from '@eurth/style';
-  import ExportPanel, { type ExportFormat } from '@eurth/style/components/ExportPanel.svelte';
+  import Downloads, { type DownloadItem } from '@eurth/style/components/Downloads.svelte';
+  import ExportCard from '@eurth/style/components/ExportCard.svelte';
+  import type { ExportFormat } from '@eurth/style/components/ExportPanel.svelte';
   import Icon from '@eurth/style/components/Icon.svelte';
-  import Line from '@eurth/style/components/Line.svelte';
+  import MakerLayout from '@eurth/style/components/MakerLayout.svelte';
   import RandomButton from '@eurth/style/components/RandomButton.svelte';
-  import ShareButtons from '@eurth/style/components/ShareButtons.svelte';
-  import { lineDownloadOutline } from '@eurth/style/line';
+  import SaveShareCard from '@eurth/style/components/SaveShareCard.svelte';
+  import Section from '@eurth/style/components/Section.svelte';
   import { onMount } from 'svelte';
   import { PRESETS } from '../content/presets';
   import { blocksOf, drawChamber, extrasOf } from '../seats/chamber';
@@ -263,23 +264,22 @@
     return chosen === 'dark' || (chosen !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
   }
 
-  function saveSvg() {
-    download(chamberPicture(clean, outcome, { theme: theme() }), `${fileName}.svg`, 'image/svg+xml');
-  }
-
   async function savePicture(type: 'image/png' | 'image/webp') {
     const size = PICTURE_SIZES.find((s) => s.id === pictureSize) ?? PICTURE_SIZES[0];
     const frame = { width: size.width, height: size.height };
-    try {
-      const picture = await svgToPicture(chamberPicture(clean, outcome, { theme: theme(), frame }), { ...frame, type, quality: 0.92 });
-      // Named for what the browser made: Safari hands back a PNG when asked for WebP.
-      const file = pictureFilename(`${fileName}-${size.id}`, picture, type);
-      download(picture, file.filename);
-      if (file.note) toast(file.note);
-    } catch {
-      toast("The picture couldn't be made. Try the SVG instead.");
-    }
+    const picture = await svgToPicture(chamberPicture(clean, outcome, { theme: theme(), frame }), { ...frame, type, quality: 0.92 });
+    // Named for what the browser made: Safari hands back a PNG when asked for WebP.
+    const file = pictureFilename(`${fileName}-${size.id}`, picture, type);
+    download(picture, file.filename);
+    if (file.note) toast(file.note);
   }
+
+  // The picture itself, to keep, in the colours on screen. Downloads says so if one can't be made.
+  const downloads: DownloadItem[] = [
+    { label: 'SVG', save: () => download(chamberPicture(clean, outcome, { theme: theme() }), `${fileName}.svg`, 'image/svg+xml') },
+    { label: 'PNG', save: () => savePicture('image/png') },
+    { label: 'WebP', save: () => savePicture('image/webp') },
+  ];
 
   function loaded(next: EurthProfile) {
     profile = next;
@@ -310,134 +310,128 @@
   const seatsLabel = $derived(clean.system === 'mixed' ? 'Districts' : 'Seats');
 </script>
 
-<div class="calculator">
-  <form class="controls" onsubmit={(e) => e.preventDefault()}>
-    <div class="eu-row">
-      <RandomButton onrandom={random} guard={changed} what="election" tip="A made-up election, parties and all" />
-      <button type="button" class={['eu-btn', changed && 'eu-btn--risky']} data-click="spin" data-tip={changed ? 'Replaces your election with the example' : undefined} onclick={startAgain}>
-        <Icon icon={faRotateLeft} /> Start again
-      </button>
-      <button type="button" class="eu-btn" onclick={() => (pasting = true)}><Icon icon={faPaste} /> Paste results</button>
-    </div>
+<!-- The layout is the suite's: the toolbar, the settings beside the chamber (which stays in view
+     on a wide screen), and under both the numbers and the ways to take the result away. -->
+<MakerLayout pin resultLabel="The result">
+  {#snippet toolbar()}
+    <RandomButton onrandom={random} guard={changed} what="election" tip="A made-up election, parties and all" />
+    <button type="button" class={['eu-btn', changed && 'eu-btn--risky']} data-click="spin" data-tip={changed ? 'Replaces your election with the example' : undefined} onclick={startAgain}>
+      <Icon icon={faRotateLeft} /> Start again
+    </button>
+    <button type="button" class="eu-btn" onclick={() => (pasting = true)}><Icon icon={faPaste} /> Paste results</button>
+  {/snippet}
 
-    <section class="eu-card" aria-labelledby="chamber-title">
-      <h2 class="eu-card-title" id="chamber-title"><span class="eu-step">1</span><Icon icon={faLandmark} /> The chamber</h2>
-      <div class="fields">
-        <label class="eu-field wide">
-          <span class="eu-label">Name</span>
-          <input class="eu-input" bind:value={election.chamber} onchange={tidy} maxlength="80" autocomplete="off" placeholder="National Assembly" />
-        </label>
-        <label class="eu-field wide">
-          <span class="eu-label">Election</span>
-          <input class="eu-input" bind:value={election.election} onchange={tidy} maxlength="80" autocomplete="off" placeholder="Election 2026" />
-        </label>
+  {#snippet settings()}
+    <Section title="The chamber" icon={faLandmark} step={1}>
+      <label class="eu-field">
+        <span class="eu-label">Name</span>
+        <input class="eu-input" bind:value={election.chamber} onchange={tidy} maxlength="80" autocomplete="off" placeholder="National Assembly" />
+      </label>
+      <label class="eu-field">
+        <span class="eu-label">Election</span>
+        <input class="eu-input" bind:value={election.election} onchange={tidy} maxlength="80" autocomplete="off" placeholder="Election 2026" />
+      </label>
+      <label class="eu-field">
+        <span class="eu-label">Seats</span>
+        <input class="eu-input eu-input--data" type="number" inputmode="numeric" min="1" max={MAX_SIZE} step="1" bind:value={election.size} onchange={tidy} />
+      </label>
+      <label class="eu-field">
+        <span class="eu-label">Start from a real chamber</span>
+        <select class="eu-select" bind:value={preset} onchange={usePreset} aria-describedby="preset-help">
+          <option value="">Choose one…</option>
+          {#each PRESETS as p (p.id)}
+            <option value={p.id}>{p.country}, {p.chamber} ({p.size})</option>
+          {/each}
+        </select>
+        <span class="eu-help" id="preset-help">{chosenPreset ? chosenPreset.note : 'Sets the seats, the system and the threshold. Your parties stay.'}</span>
+      </label>
+      <label class="eu-field">
+        <span class="eu-label">Presiding officer</span>
+        <select class="eu-select" value={election.chair ? 'apart' : 'member'} onchange={(e) => (election.chair = e.currentTarget.value === 'apart')} aria-describedby="chair-help">
+          <option value="member">One of the members</option>
+          <option value="apart">Sits apart, and only breaks ties</option>
+        </select>
+        <span class="eu-help" id="chair-help">
+          {#if clean.chair}
+            Drawn as a square, apart from the seats and not counted in them. When the house splits exactly in half, their side wins.
+          {:else}
+            A Speaker who is a member like any other is counted in their party's seats.
+          {/if}
+        </span>
+      </label>
+      {#if clean.chair}
         <label class="eu-field">
-          <span class="eu-label">Seats</span>
-          <input class="eu-input eu-input--data" type="number" inputmode="numeric" min="1" max={MAX_SIZE} step="1" bind:value={election.size} onchange={tidy} />
-        </label>
-        <label class="eu-field wide">
-          <span class="eu-label">Start from a real chamber</span>
-          <select class="eu-select" bind:value={preset} onchange={usePreset} aria-describedby="preset-help">
-            <option value="">Choose one…</option>
-            {#each PRESETS as p (p.id)}
-              <option value={p.id}>{p.country}, {p.chamber} ({p.size})</option>
+          <span class="eu-label">The presiding officer's party</span>
+          <select class="eu-select" bind:value={election.chairParty}>
+            <option value={-1}>No party</option>
+            {#each clean.parties as p, i (i)}
+              <option value={i}>{p.name}</option>
             {/each}
           </select>
-          <span class="eu-help" id="preset-help">{chosenPreset ? chosenPreset.note : 'Sets the seats, the system and the threshold. Your parties stay.'}</span>
         </label>
-        <label class="eu-field wide">
-          <span class="eu-label">Presiding officer</span>
-          <select class="eu-select" value={election.chair ? 'apart' : 'member'} onchange={(e) => (election.chair = e.currentTarget.value === 'apart')} aria-describedby="chair-help">
-            <option value="member">One of the members</option>
-            <option value="apart">Sits apart, and only breaks ties</option>
-          </select>
-          <span class="eu-help" id="chair-help">
-            {#if clean.chair}
-              Drawn as a square, apart from the seats and not counted in them. When the house splits exactly in half, their side wins.
-            {:else}
-              A Speaker who is a member like any other is counted in their party's seats.
-            {/if}
-          </span>
-        </label>
-        {#if clean.chair}
-          <label class="eu-field wide">
-            <span class="eu-label">The presiding officer's party</span>
-            <select class="eu-select" bind:value={election.chairParty}>
-              <option value={-1}>No party</option>
-              {#each clean.parties as p, i (i)}
-                <option value={i}>{p.name}</option>
-              {/each}
-            </select>
-          </label>
-        {/if}
-      </div>
-    </section>
+      {/if}
+    </Section>
 
-    <section class="eu-card" aria-labelledby="system-title">
-      <h2 class="eu-card-title" id="system-title"><span class="eu-step">2</span><Icon icon={faScaleBalanced} /> The system</h2>
-      <div class="fields">
-        <label class="eu-field wide">
-          <span class="eu-label">How votes become seats</span>
-          <select class="eu-select" bind:value={election.system} aria-describedby="system-help">
-            {#each SYSTEMS as system (system)}
-              <option value={system}>{SYSTEM_LABELS[system]}</option>
+    <Section title="The system" icon={faScaleBalanced} step={2}>
+      <label class="eu-field">
+        <span class="eu-label">How votes become seats</span>
+        <select class="eu-select" bind:value={election.system} aria-describedby="system-help">
+          {#each SYSTEMS as system (system)}
+            <option value={system}>{SYSTEM_LABELS[system]}</option>
+          {/each}
+        </select>
+        <span class="eu-help" id="system-help">
+          {#if clean.system === 'direct'}
+            For first past the post, or any system counted elsewhere: type the seats each party won.
+          {:else if clean.system === 'mixed'}
+            Type the district seats each party won; the list seats are worked out from the votes.
+          {:else}
+            The <a href="/guide/" data-same-tab>guide</a> works through each formula.
+          {/if}
+        </span>
+      </label>
+      {#if clean.system === 'mixed'}
+        <fieldset class="eu-options">
+          <legend class="eu-label">List seats</legend>
+          <div class="eu-row">
+            <label class="eu-pill">
+              <input type="radio" name="mixed-mode" value="compensatory" bind:group={election.mixedMode} />
+              <span class="eu-check"><Icon icon={faCheck} /></span>
+              Top up to a fair share
+            </label>
+            <label class="eu-pill">
+              <input type="radio" name="mixed-mode" value="parallel" bind:group={election.mixedMode} />
+              <span class="eu-check"><Icon icon={faCheck} /></span>
+              Side by side
+            </label>
+          </div>
+        </fieldset>
+        <label class="eu-field">
+          <span class="eu-label">Formula for the list seats</span>
+          <select class="eu-select" bind:value={election.listFormula}>
+            {#each FORMULAS as f (f)}
+              <option value={f}>{SYSTEM_LABELS[f]}</option>
             {/each}
           </select>
-          <span class="eu-help" id="system-help">
-            {#if clean.system === 'direct'}
-              For first past the post, or any system counted elsewhere: type the seats each party won.
-            {:else if clean.system === 'mixed'}
-              Type the district seats each party won; the list seats are worked out from the votes.
-            {:else}
-              The <a href="/guide/" data-same-tab>guide</a> works through each formula.
-            {/if}
-          </span>
         </label>
-        {#if clean.system === 'mixed'}
-          <fieldset class="options wide">
-            <legend class="eu-label">List seats</legend>
-            <div class="eu-row">
-              <label class="eu-pill">
-                <input type="radio" name="mixed-mode" value="compensatory" bind:group={election.mixedMode} />
-                <span class="eu-check"><Icon icon={faCheck} /></span>
-                Top up to a fair share
-              </label>
-              <label class="eu-pill">
-                <input type="radio" name="mixed-mode" value="parallel" bind:group={election.mixedMode} />
-                <span class="eu-check"><Icon icon={faCheck} /></span>
-                Side by side
-              </label>
-            </div>
-          </fieldset>
-          <label class="eu-field wide">
-            <span class="eu-label">Formula for the list seats</span>
-            <select class="eu-select" bind:value={election.listFormula}>
-              {#each FORMULAS as f (f)}
-                <option value={f}>{SYSTEM_LABELS[f]}</option>
-              {/each}
-            </select>
-          </label>
-        {/if}
-        {#if clean.system !== 'direct'}
-          <label class="eu-field">
-            <span class="eu-label">Threshold, %</span>
-            <input class="eu-input eu-input--data" type="number" inputmode="decimal" min="0" max="50" step="0.25" bind:value={election.threshold} onchange={tidy} />
-          </label>
-        {/if}
-        {#if formula}
-          <label class="eu-field">
-            <span class="eu-label">Bonus seats</span>
-            <input class="eu-input eu-input--data" type="number" inputmode="numeric" min="0" max={clean.size} step="1" bind:value={election.bonus} onchange={tidy} aria-describedby="bonus-help" />
-          </label>
-          <p class="eu-help wide" id="bonus-help">Bonus seats go to the party with the most votes before the rest are shared out. 0 for none.</p>
-        {/if}
-      </div>
-    </section>
+      {/if}
+      {#if clean.system !== 'direct'}
+        <label class="eu-field">
+          <span class="eu-label">Threshold, %</span>
+          <input class="eu-input eu-input--data" type="number" inputmode="decimal" min="0" max="50" step="0.25" bind:value={election.threshold} onchange={tidy} />
+        </label>
+      {/if}
+      {#if formula}
+        <label class="eu-field">
+          <span class="eu-label">Bonus seats</span>
+          <input class="eu-input eu-input--data" type="number" inputmode="numeric" min="0" max={clean.size} step="1" bind:value={election.bonus} onchange={tidy} aria-describedby="bonus-help" />
+          <span class="eu-help" id="bonus-help">Bonus seats go to the party with the most votes before the rest are shared out. 0 for none.</span>
+        </label>
+      {/if}
+    </Section>
 
-    <section class="eu-card" aria-labelledby="parties-title">
-      <h2 class="eu-card-title" id="parties-title"><span class="eu-step">3</span><Icon icon={faPeopleGroup} /> The parties <span class="eu-count">{election.parties.length}</span></h2>
-      <p class="eu-help">In the order they sit, from left to right.</p>
-      <fieldset class="options">
+    <Section title="The parties" icon={faPeopleGroup} step={3} count={election.parties.length} help="In the order they sit, from left to right.">
+      <fieldset class="eu-options">
         <legend class="eu-label">Votes are</legend>
         <div class="eu-row">
           <label class="eu-pill">
@@ -453,7 +447,7 @@
         </div>
       </fieldset>
 
-      <fieldset class="options">
+      <fieldset class="eu-options">
         <legend class="eu-label">Also note, for each party</legend>
         <div class="eu-row">
           <label class="eu-pill">
@@ -523,7 +517,7 @@
                 <input class="eu-input eu-input--data" type="number" inputmode="numeric" min="0" max={MAX_NON_VOTING} step="1" bind:value={party.nonVoting} onchange={tidy} aria-label="Members without a vote, {name}" />
               </label>
             {/if}
-            <div class="tools">
+            <div class="eu-row tools">
               <button type="button" class="eu-btn eu-btn--quiet eu-btn--icon" aria-label="Move {name} left" disabled={i === 0} onclick={() => (election = moveParty(election, i, -1))}>
                 <Icon icon={faArrowLeft} />
               </button>
@@ -546,15 +540,12 @@
       <div class="eu-row">
         <button type="button" class="eu-btn" data-click="bounce" onclick={addParty} disabled={election.parties.length >= MAX_PARTIES}><Icon icon={faPlus} /> Add party</button>
       </div>
-    </section>
-  </form>
+    </Section>
+  {/snippet}
 
-  <!-- The chamber stays in view beside the settings on a wide screen, so a change shows as it is made. -->
-  <div class="result">
-    <h2 id="result-title" class="eu-visually-hidden">The result</h2>
-
-    <section class="eu-card picture" aria-labelledby="picture-title">
-      <h3 class="eu-card-title" id="picture-title"><Icon icon={faChair} /> The chamber</h3>
+  <!-- The chamber stays in view beside the settings on a wide screen (pin), so a change shows as it is made. -->
+  {#snippet result()}
+    <Section title="The chamber" icon={faChair} class="seats-picture">
       {#if heading}
         <p class="heading">
           <strong>{clean.chamber || clean.election}</strong>
@@ -562,7 +553,7 @@
         </p>
       {/if}
 
-      <fieldset class="options">
+      <fieldset class="eu-options">
         <legend class="eu-visually-hidden">Layout of the chamber</legend>
         <div class="eu-row">
           {#each LAYOUTS as layout (layout)}
@@ -590,13 +581,8 @@
         <p class="eu-help">Government benches above, opposition below. The parties picked in the coalition builder govern; with none picked, the largest party does.</p>
       {/if}
 
-      <!-- The picture itself, to keep: beside the picture, in the colours on screen. -->
-      <div class="eu-row downloads">
-        <span class="eu-help">Download as</span>
-        <button type="button" class="eu-btn" data-click="bounce" onclick={saveSvg}><Line icon={lineDownloadOutline} /> SVG</button>
-        <button type="button" class="eu-btn" data-click="bounce" onclick={() => savePicture('image/png')}><Line icon={lineDownloadOutline} /> PNG</button>
-        <button type="button" class="eu-btn" data-click="bounce" onclick={() => savePicture('image/webp')}><Line icon={lineDownloadOutline} /> WebP</button>
-        <label class="eu-field size">
+      <Downloads items={downloads} failed="The picture couldn't be made. Try the SVG instead.">
+        <label class="eu-field">
           <span class="eu-visually-hidden">Size of the PNG or WebP</span>
           <select class="eu-select" bind:value={pictureSize}>
             {#each PICTURE_SIZES as size (size.id)}
@@ -604,98 +590,48 @@
             {/each}
           </select>
         </label>
-      </div>
-    </section>
-  </div>
+      </Downloads>
+    </Section>
+  {/snippet}
 
-  <div class="more">
+  <!-- Under both columns, two abreast: the numbers behind the picture, then the two cards every
+       tool ends with. "Save & share" keeps the result or passes it on; "Export" hands it over
+       as text, in the formats other places take. -->
+  {#snippet after()}
     <Results election={clean} {outcome} />
     <Coalition {outcome} bind:picks={election.coalition} />
 
-    <!-- Two cards, as in Governmint: "Save & share" keeps the result or passes it on; "Export"
-         hands it over as text, in the formats other places take. -->
-    <section class="eu-card" aria-labelledby="share-title">
-      <h3 class="eu-card-title" id="share-title"><Icon icon={faShareNodes} /> Save &amp; share</h3>
-      <ShareButtons
-        url={link}
-        title={heading || `${siteName}: ${summaryLine(outcome)}`}
-        text={`${heading ? `${heading}: ` : ''}${summaryLine(outcome)} Made with ${siteName}.`}
-        description={() => words}
-        markdown={() => markdown(clean, outcome, link)}
-        picture={() => svgToPicture(chamberPicture(clean, outcome, { theme: theme(), frame: { width: 1200, height: 630 } }), { width: 1200, height: 630 })}
-        heading={clean.chamber ? `Share the ${clean.chamber.replace(/^the /i, '')}` : 'Share this chamber'}
-        said={{ link: 'Link copied: the whole election is in it.', description: 'Description copied, seat by seat.' }}
-      >
-        <ProfileButtons profile={saved} onload={loaded} onerror={(errors) => toast(errors[0]?.message ?? "That file isn't a nation profile. Pick one that ends in .eurth.json.")} />
-      </ShareButtons>
+    <SaveShareCard
+      url={link}
+      title={heading || `${siteName}: ${summaryLine(outcome)}`}
+      text={`${heading ? `${heading}: ` : ''}${summaryLine(outcome)} Made with ${siteName}.`}
+      description={() => words}
+      markdown={() => markdown(clean, outcome, link)}
+      picture={() => svgToPicture(chamberPicture(clean, outcome, { theme: theme(), frame: { width: 1200, height: 630 } }), { width: 1200, height: 630 })}
+      shareHeading={clean.chamber ? `Share the ${clean.chamber.replace(/^the /i, '')}` : 'Share this chamber'}
+      said={{ link: 'Link copied: the whole election is in it.', description: 'Description copied, seat by seat.' }}
+      help="The link holds the whole election, so it brings this chamber back exactly. The profile file carries your nation from one Eurth tool to the next; Seats writes only its own section. Nothing is kept in this browser."
+    >
+      <ProfileButtons profile={saved} onload={loaded} onerror={(errors) => toast(errors[0]?.message ?? "That file isn't a nation profile. Pick one that ends in .eurth.json.")} />
       {#if profile}
-        <p class="eu-label">Nation: {profile.meta.nation}</p>
+        <span class="eu-label">Nation: {profile.meta.nation}</span>
       {:else}
         <label class="eu-field">
           <span class="eu-label">Nation, to save a new profile file</span>
           <input class="eu-input" bind:value={nation} maxlength="80" autocomplete="off" placeholder="Your nation" />
         </label>
       {/if}
-      <p class="eu-help">
-        The link holds the whole election, so it brings this chamber back exactly. The profile file carries your nation from one Eurth tool to the next; Seats
-        writes only its own section. Nothing is kept in this browser.
-      </p>
-    </section>
+    </SaveShareCard>
 
-    <section class="eu-card" aria-labelledby="export-title">
-      <h3 class="eu-card-title" id="export-title"><Icon icon={faFileExport} /> Export</h3>
-      <ExportPanel name={fileName} {formats} />
-    </section>
-  </div>
-</div>
+    <ExportCard name={fileName} {formats} />
+  {/snippet}
+</MakerLayout>
 
 <PasteDialog bind:open={pasting} onpaste={pasted} />
 
 <style>
-  .calculator {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-    gap: var(--space-6);
-    align-items: start;
-  }
-
-  .controls {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    min-width: 0;
-  }
-
-  p {
-    margin: 0;
-  }
-
-  /* Fields two to a row, with the wide ones taking the whole row. */
-  .fields {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
-    min-width: 0;
-  }
-
-  .wide {
-    grid-column: 1 / -1;
-  }
-
-  .options {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  .options > legend {
-    padding: 0;
-    margin-bottom: var(--space-2);
-  }
+  /* Only what Seats alone has. The columns, the gaps, what comes first on a phone and what
+     stays in view are MakerLayout's (HANDBOOK.md, Shell: "Layouts"). */
 
   .list {
     display: flex;
@@ -733,6 +669,7 @@
   .party .tools {
     grid-column: 4;
     grid-row: 2;
+    gap: 0;
   }
 
   /* A third row, when asked for: the alliance, and the members without a vote. */
@@ -766,43 +703,7 @@
     cursor: pointer;
   }
 
-  .tools {
-    display: flex;
-  }
-
-  .result {
-    align-self: stretch;
-    min-width: 0;
-  }
-
-  /* The numbers behind the picture, and the ways to take it away: under both columns, two abreast. */
-  .more {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
-    align-items: start;
-    min-width: 0;
-  }
-
-  /* On a wide screen the chamber follows the reader down the settings, under the shell's
-     header: the name's line, and the blue bar while it shows (--eu-sticky-top, which the shell
-     keeps true and glides; HANDBOOK.md, Shell). The card moves down with the bar. The picture
-     is sized for the tallest the header gets (--tallest), so it is seen whole either way and
-     doesn't change size as the bar comes and goes; on a screen too short even for that, the
-     card scrolls by itself. */
-  @media (min-width: 901px) {
-    .picture {
-      --stuck: calc(var(--eu-sticky-top, 0px) + var(--space-4));
-      --tallest: calc(var(--eu-topbar-height, 0px) + var(--eu-name-height, 0px) + var(--space-4));
-      --chamber-max: max(12rem, min(70vh, calc(100dvh - var(--tallest) - 27rem)));
-      position: sticky;
-      top: var(--stuck);
-      max-height: calc(100dvh - var(--stuck) - var(--space-4));
-      overflow-y: auto;
-    }
-  }
-
+  /* The chamber's name over the picture, the election under it. */
   .heading {
     display: flex;
     flex-direction: column;
@@ -813,26 +714,17 @@
     font: var(--type-body);
   }
 
-  .downloads {
-    align-items: center;
-  }
-
-  .downloads .size {
-    flex: 1 1 12rem;
-  }
-
-  @media (max-width: 900px) {
-    .calculator {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    /* On a phone the chamber comes first: it is what the visitor came for. */
-    .result {
-      order: -1;
-    }
-
-    .more {
-      grid-template-columns: minmax(0, 1fr);
+  /* The chamber's card stays in view on a wide screen (MakerLayout's pin), so it must never be
+     taller than the screen under the shell's header: the picture is sized for the header at
+     its tallest (the name's line and the blue bar: --tallest), so it doesn't change size as
+     the bar comes and goes, and on a screen too short even for that the card scrolls by itself.
+     The class is given to Section, whose card is drawn outside this component: hence :global. */
+  @media (min-width: 901px) {
+    :global(.seats-picture) {
+      --tallest: calc(var(--eu-topbar-height, 0px) + var(--eu-name-height, 0px) + var(--space-4));
+      --chamber-max: max(12rem, min(70vh, calc(100dvh - var(--tallest) - 27rem)));
+      max-height: calc(100dvh - var(--eu-sticky-top, 0px) - 2 * var(--space-4));
+      overflow-y: auto;
     }
   }
 </style>

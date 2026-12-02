@@ -1,29 +1,23 @@
 ---
-// The glossary: each term a card with an id to link to and, where one helps, a small picture
-// drawn by the calculator's own code. The whole set is given to search engines as a
-// DefinedTermSet. The terms live in src/content/glossary.ts.
-import { definedTermSet } from '@eurth/style/build';
-import Page from '@eurth/style/components/Page.astro';
-import PageHead from '@eurth/style/components/PageHead.astro';
+// The glossary: GlossaryPage lays the terms out as cards, each with an id to link to and, where
+// one helps, a small picture drawn by the calculator's own code, and gives the whole set to
+// search engines as a DefinedTermSet. The terms live in src/content/glossary.ts.
+import type { PageArt } from '@eurth/style/build';
+import GlossaryPage from '@eurth/style/components/GlossaryPage.astro';
 import { site } from '../../eurth.config.mjs';
 import mark from '../assets/mark.svg?raw';
 import { EXAMPLES } from '../content/examples';
-import { GLOSSARY, inSentence } from '../content/glossary';
-import { illustrate, type Illustration } from '../content/pictures';
+import { GLOSSARY } from '../content/glossary';
+import { illustrate } from '../content/pictures';
 import { worked } from '../content/worked';
-import { listWords } from '../seats/format';
 import { defaultElection } from '../seats/model';
 
 const name = 'Glossary of election and parliament terms';
-const byId = new Map(GLOSSARY.map((t) => [t.id, t]));
-// "See also a, b and c." as one line of markup, so no space creeps in before a comma. The
-// terms are the glossary's own words, never a visitor's.
-const seeAlso = (ids: string[]): string => `See also ${listWords(ids.map((id) => `<a href="#${id}">${inSentence(byId.get(id)!.term)}</a>`))}.`;
 
-// A picture for the terms that are easier shown than said. Each opens in the calculator.
+// A picture for the terms that are easier shown than said.
 const example = (id: string) => EXAMPLES.find((x) => x.id === id)!.election;
 const teland = defaultElection();
-const art: Record<string, Illustration> = {
+const pictures = {
   alliance: illustrate({ ...teland, parties: teland.parties.map((p, i) => ({ ...p, alliance: i < 2 ? 'Left Bloc' : i < 4 ? 'Centre-right pact' : '' })) }),
   bonus: illustrate(example('calvessa')),
   'casting-vote': illustrate({
@@ -48,41 +42,21 @@ const art: Record<string, Illustration> = {
   threshold: illustrate(worked('threshold').election),
   'westminster-layout': illustrate(example('brackland'), { layout: 'westminster' }),
 };
+const art: Record<string, PageArt> = Object.fromEntries(Object.entries(pictures).map(([id, picture]) => [id, { src: picture.src, alt: picture.alt }]));
 ---
 
-<Page
+<GlossaryPage
   site={site}
   title={name}
   description="Every term Seats uses, in a sentence or two each: D'Hondt, Sainte-Laguë, quota, threshold, overhang seat, hung parliament, coalition and more."
-  crumbs={[{ name: 'Glossary', path: '/glossary/' }]}
-  jsonld={[definedTermSet(site, { name, path: '/glossary/', terms: GLOSSARY })]}
+  terms={GLOSSARY}
+  art={art}
+  next={{ label: 'Open the calculator' }}
 >
   <!-- Seats' own mark, in front of its name: a red leather armchair with the yurt on its back. -->
   <Fragment slot="mark" set:html={mark} />
-  <PageHead site={site} kicker="Glossary" title={name}>
-    <Fragment slot="lead">
-      The words of electoral arithmetic, in a sentence or two each. The <a href="/guide/">guide</a> shows how they fit together, with worked examples; the
-      <a href="/">calculator</a> does the sums.
-    </Fragment>
-  </PageHead>
-  <dl class="eu-terms">
-    {
-      GLOSSARY.map((t) => (
-        <div class="eu-term" id={t.id}>
-          <dt>{t.term}</dt>
-          <dd>
-            {art[t.id] && (
-              <div class="eu-term-art">
-                <a href={art[t.id]!.href}>
-                  <img src={art[t.id]!.src} alt={art[t.id]!.alt} width="1200" height="630" loading="lazy" />
-                </a>
-              </div>
-            )}
-            <span>{t.definition}</span>
-            {t.see && t.see.length > 0 && <span class="eu-muted" set:html={seeAlso(t.see)} />}
-          </dd>
-        </div>
-      ))
-    }
-  </dl>
-</Page>
+  <Fragment slot="lead">
+    The words of electoral arithmetic, in a sentence or two each. The <a href="/guide/">guide</a> shows how they fit together, with worked examples; the
+    <a href="/">calculator</a> does the sums.
+  </Fragment>
+</GlossaryPage>

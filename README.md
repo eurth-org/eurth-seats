@@ -24,6 +24,7 @@ Seats follows the [Eurth tools handbook](https://github.com/eurth-org/eurth-styl
 
 - **Astro**, static output, with one **Svelte 5** component for the calculator. TypeScript, Vitest.
 - The header, footer, theme switch, share dialog, offline note and delights come from `@eurth/style`; the profile file from `@eurth/profile`. Both are installed from GitHub and built in.
+- The arrangement of every page comes from `@eurth/style` too: `MakerPage` and `MakerLayout` for the calculator, `GuidePage`, `GlossaryPage` and `GalleryPage` for the written pages. Seats' own styles are for what only Seats has.
 - Nothing is stored: no cookies or browser storage, no analytics, no accounts, no requests to anyone else. An election lives in its link.
 
 ```

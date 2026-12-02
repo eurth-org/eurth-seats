@@ -1,9 +1,8 @@
 ---
-// The calculator, and under it what search engines and newcomers both want: what it is, how to
-// use it, and answers to the usual questions (also given to search engines as structured data).
-import { faqPage, webApplication } from '@eurth/style/build';
+// The start page: MakerPage lays it out (the opening words, the calculator, how it works, the
+// usual questions) and writes the structured data for search engines. This file gives the words.
 import { faChartPie } from '@fortawesome/free-solid-svg-icons';
-import Page from '@eurth/style/components/Page.astro';
+import MakerPage from '@eurth/style/components/MakerPage.astro';
 import ThanksItem from '@eurth/style/components/ThanksItem.astro';
 import { site } from '../../eurth.config.mjs';
 import mark from '../assets/mark.svg?raw';
@@ -41,74 +40,47 @@ const faq = [
 ];
 ---
 
-<Page
+<MakerPage
   site={site}
-  jsonld={[
-    webApplication(site, {
-      featureList: [
-        "D'Hondt, Sainte-Laguë and largest remainder seat calculator",
-        'Mixed-member systems with overhang seats',
-        'Thresholds and majority bonus',
-        'Parliament chart: hemicycle, horseshoe and Westminster layouts',
-        'Coalition builder',
-        'Non-voting members, a tie-breaking presiding officer and alliances',
-        'SVG, PNG and WebP downloads', 'Markdown, wikitext, CSV and JSON export',
-        'Link that holds the whole election',
-        'Nation profile file',
-      ],
-    }),
-    faqPage(faq),
+  heading="Turn votes into seats"
+  lead="Enter your parties and their votes, pick an electoral system, and see who sits where, who can govern, and with whom. Free, in your browser, no account needed."
+  features={[
+    "D'Hondt, Sainte-Laguë and largest remainder seat calculator",
+    'Mixed-member systems with overhang seats',
+    'Thresholds and majority bonus',
+    'Parliament chart: hemicycle, horseshoe and Westminster layouts',
+    'Coalition builder',
+    'Non-voting members, a tie-breaking presiding officer and alliances',
+    'SVG, PNG and WebP downloads',
+    'Markdown, wikitext, CSV and JSON export',
+    'Link that holds the whole election',
+    'Nation profile file',
   ]}
+  faq={faq}
 >
   <!-- Seats' own mark, in front of its name: a red leather armchair with the yurt on its back. -->
   <Fragment slot="mark" set:html={mark} />
-  <div class="eu-stack">
-    <header class="eu-stack intro">
-      <p class="eu-kicker">Seats, by Eurth</p>
-      <h1>Turn votes into seats</h1>
-      <p class="eu-lead">Enter your parties and their votes, pick an electoral system, and see who sits where, who can govern, and with whom. Free, in your browser, no account needed.</p>
-    </header>
 
-    <!-- client:load draws the calculator as real HTML first, then wakes it up. -->
-    <Calculator client:load siteName={site.name} siteUrl={site.url} />
+  <!-- client:load draws the calculator as real HTML first, then wakes it up. -->
+  <Calculator client:load siteName={site.name} siteUrl={site.url} />
 
-    <section class="eu-prose">
-      <h2>How it works</h2>
-      <ol>
-        <li>Name the chamber and say how many seats it has, or start from a real one.</li>
-        <li>List the parties in the order they sit, from left to right, with their votes as percentages or counts. You can paste them straight from a spreadsheet.</li>
-        <li>Choose how votes become seats. The table shows each party's seats and how far its share of seats strays from its share of votes.</li>
-        <li>Pick parties in the coalition builder to see whether they have a majority, and by how many seats.</li>
-        <li>Copy the link, download the chart, or export the table as Markdown for the forum or wikitext for your nation's article.</li>
-      </ol>
-      <p>
-        New to electoral systems? The <a href="/guide/">guide</a> works through every formula on one small election, the <a href="/glossary/">glossary</a>
-        has the words, and the <a href="/examples/">examples</a> give you four made-up elections to start from.
-      </p>
-
-      <h2>Questions</h2>
-      <dl>
-        {
-          faq.map((item) => (
-            <>
-              <dt>{item.q}</dt>
-              <dd>{item.a}</dd>
-            </>
-          ))
-        }
-      </dl>
-    </section>
-  </div>
+  <Fragment slot="how">
+    <ol>
+      <li>Name the chamber and say how many seats it has, or start from a real one.</li>
+      <li>List the parties in the order they sit, from left to right, with their votes as percentages or counts. You can paste them straight from a spreadsheet.</li>
+      <li>Choose how votes become seats. The table shows each party's seats and how far its share of seats strays from its share of votes.</li>
+      <li>Pick parties in the coalition builder to see whether they have a majority, and by how many seats.</li>
+      <li>Copy the link, download the chart, or export the table as Markdown for the forum or wikitext for your nation's article.</li>
+    </ol>
+    <p>
+      New to electoral systems? The <a href="/guide/">guide</a> works through every formula on one small election, the <a href="/glossary/">glossary</a>
+      has the words, and the <a href="/examples/">examples</a> give you four made-up elections to start from.
+    </p>
+  </Fragment>
 
   <!-- Seats' own line of the footer's "With thanks": whose work it stands on. -->
   <ThanksItem slot="thanks" icon={faChartPie}>
     Seats takes after the parliament diagrams of Wikipedia and the election-night seat calculators of public broadcasters. Its armchair tips its hat to the one
     Readability used to sit in.
   </ThanksItem>
-</Page>
-
-<style>
-  .intro {
-    gap: var(--space-2);
-  }
-</style>
+</MakerPage>

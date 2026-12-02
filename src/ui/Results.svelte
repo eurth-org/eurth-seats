@@ -4,7 +4,7 @@
    * method explained in one sentence underneath, and a note for anything unusual.
    */
   import { faTableList } from '@fortawesome/free-solid-svg-icons';
-  import Icon from '@eurth/style/components/Icon.svelte';
+  import Section from '@eurth/style/components/Section.svelte';
   import { allianceWords, chairSentence, issueNotes } from '../seats/describe';
   import { formatNumber, formatPercent, formatPoints, formatShare } from '../seats/format';
   import type { Election } from '../seats/model';
@@ -20,8 +20,7 @@
   const sum = (pick: (p: Outcome['parties'][number]) => number): number => outcome.parties.reduce((total, p) => total + pick(p), 0);
 </script>
 
-<section class="eu-card" aria-labelledby="results-title">
-  <h3 class="eu-card-title" id="results-title"><Icon icon={faTableList} /> Results</h3>
+<Section title="Results" icon={faTableList}>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex: a table that scrolls sideways must be reachable by keyboard -->
   <div class="eu-scroll" tabindex="0" role="region" aria-label="Results table">
     <table>
@@ -120,7 +119,7 @@
       <p class="note">{note}</p>
     {/each}
   </div>
-</section>
+</Section>
 
 <style>
   p {
