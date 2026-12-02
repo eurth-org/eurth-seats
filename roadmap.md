@@ -12,7 +12,7 @@ Check (pages and components), build, 306 tests, axe (five pages, both themes) an
 
 ## Next
 
-- **Tell `eurth-org/eurth-style` what the shared layouts lack**, as the handbook asks of a tool that doesn't quite fit (found in 0.4.0; not yet reported there):
+- **Take up what `@eurth/style` adds for eurth-org/eurth-style#9**, where Seats said on 2 December what the shared layouts lack (as the handbook asks of a tool that doesn't quite fit). Until then Seats lives with each as described:
   - *A place for more result cards before "Save & share".* `MakerLayout` puts its default slot after the `after` cards, which would send the results table and the coalition builder below "Export". Seats puts all four cards in `after` instead, two abreast.
   - *A picture in a glossary card that is a link.* Seats' glossary pictures used to open in the calculator; `GlossaryPage` takes a picture but no address for it, so they no longer do. The guide's and the examples' pictures still open.
   - *A tile with more than a name and a note.* The examples lost their kicker (the family of systems, now the note's first words) and their line of results, and are four narrow tiles to a row where Seats had two wide ones.
