@@ -30,7 +30,7 @@
   } from '@fortawesome/free-solid-svg-icons';
   import { createProfile, getSection, setSection, type EurthProfile } from '@eurth/profile';
   import ProfileButtons from '@eurth/profile/ProfileButtons.svelte';
-  import { PICTURE_SIZES, download, fileSlug, getPrefs, niceWatcher, pictureFilename, stateFromLocation, stateToLocation, svgToPicture, toast } from '@eurth/style';
+  import { PICTURE_SIZES, download, fileSlug, getPrefs, niceWatcher, pictureFilename, shortcutsOn, stateFromLocation, stateToLocation, svgToPicture, toast } from '@eurth/style';
   import ExportPanel, { type ExportFormat } from '@eurth/style/components/ExportPanel.svelte';
   import Icon from '@eurth/style/components/Icon.svelte';
   import Line from '@eurth/style/components/Line.svelte';
@@ -124,8 +124,11 @@
     ready = true;
 
     // An easter egg: type "ola" (or "wave") anywhere but in a field, and the chamber does one.
+    // Letters pressed on their own, so it keeps quiet when single-key shortcuts are switched
+    // off in About (WCAG 2.1.4).
     let typed = '';
     const keys = (event: KeyboardEvent) => {
+      if (!shortcutsOn()) return;
       if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.target instanceof HTMLElement && event.target.matches('input, textarea, select, [contenteditable]')) return;
       typed = (typed + event.key.toLowerCase()).slice(-4);

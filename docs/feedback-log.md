@@ -4,6 +4,7 @@ Every point from a review of Seats, and the release that dealt with it. Newest f
 
 | Date | Point | Done in |
 | --- | --- | --- |
+| 2 December 2026 | "Can you orchestrate each tool writing its own description?": About, new on every page, should say what Seats does in Seats' own words (Stijn). | 0.3.2 |
 | 28 November 2026 | On desktop, keep the chamber in view while scrolling, to see changes as they are made (Stijn). | 0.3.1 |
 | 28 November 2026 | Mexican mode should answer to "mexic", or even "mex" (Stijn). | 0.3.1 |
 | 28 November 2026 | Keep the line with the mark, "Seats by Eurth" and the tagline at the top, with the progress bar under it: the tools promote Eurth (Stijn). | 0.3.1 |

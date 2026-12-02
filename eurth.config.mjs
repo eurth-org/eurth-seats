@@ -14,6 +14,11 @@ export const site = defineSite({
   description:
     "A free online seat calculator for worldbuilders: turn votes into seats with D'Hondt, Sainte-Laguë or largest remainder, draw the parliament chart and build a coalition. No account needed.",
   tagline: 'Turn votes into seats',
+  // What Seats does, for the About window on every page: in its own words, not the search snippet's.
+  about: [
+    "Name a chamber, list its parties with their votes, and choose how votes become seats, from D'Hondt to a mixed-member system. Seats works out what each party wins, shows how far that strays from its share of the vote, and draws the chamber as a hemicycle, a horseshoe or Westminster benches.",
+    'Start from a real chamber, or press Random if you would rather not rig it yourself. For first past the post, or anything counted elsewhere, type the seats in directly. The coalition builder says in words whether the parties you pick have a majority, and by how many seats.',
+  ],
   pages: [
     { href: '/', label: 'Calculator' },
     { href: '/examples/', label: 'Examples' },

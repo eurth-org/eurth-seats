@@ -6,13 +6,13 @@ Three parts: what comes next, what each release added (newest first), and what's
 
 ## Pick up here
 
-Seats is built and **live at seats.eurth.org since 15 November 2026** (0.3.1 since 28 November): Stijn asked for it to be put up ahead of its door, so it was deployed by hand (`npm run deploy`). Until the door opens on 11 December, CI checks and tests every push but does not deploy; **deploy by hand after a change**. From the door on, CI and the nightly run deploy by themselves.
+Seats is built and **live at seats.eurth.org since 15 November 2026** (0.3.1 since 28 November; 0.3.2 of 2 December is not on the site yet): Stijn asked for it to be put up ahead of its door, so it was deployed by hand (`npm run deploy`). Until the door opens on 11 December, CI checks and tests every push but does not deploy; **deploy by hand after a change**. From the door on, CI and the nightly run deploy by themselves.
 
-Check (pages and components), build, 301 tests, axe (five pages, both themes) and the smoke test pass. Start with the first items of "Next".
+Check (pages and components), build, 306 tests and axe (five pages, both themes) pass. The smoke test fails five checks on `@eurth/style` 1.15.1, all of them because of the bar Seats still pins by itself: that is the first item of "Next", so start there.
 
 ## Next
 
-- **Move the bar that stays at the top into `@eurth/style`.** Seats keeps the line with its mark, name and "by Eurth" at the top of the screen by itself (`src/components/StickyBrand.astro`, in every page), which the handbook reserves for the shell. When `@eurth/style` does it for every tool, delete that file and its five uses, and point the chamber card and the guide's contents at the shell's own measure instead of `--seats-masthead`. Until then, check after each update of `@eurth/style` that the header still sticks once and the scroll line shows once.
+- **Move the bar that stays at the top into `@eurth/style`.** Seats keeps the line with its mark, name and "by Eurth" at the top of the screen by itself (`src/components/StickyBrand.astro`, in every page), which the handbook reserves for the shell. When `@eurth/style` does it for every tool, delete that file and its five uses, and point the chamber card and the guide's contents at the shell's own measure instead of `--seats-masthead`. Until then, check after each update of `@eurth/style` that the header still sticks once and the scroll line shows once. **Due now:** the shell has pinned the name's line itself since 1.12.0, and on 1.15.1 the stopgap gets in its way: `npm run smoke` fails five checks (the scroll line under the name's line, on a desktop and on a phone, and three on the blue bar coming back on the way up). With the stopgap out, one check is left: the chamber card's `top`, which should be `var(--eu-sticky-top, 0px)` plus its own space.
 - **Ask Fjana, who suggested 0.3.0's features, whether they do the job**: non-voting members, the tie-breaking chair and alliances were built from a description, not from the diagrams they had in mind.
 - **Try the remaining controls by hand:** the three downloads in each size, Copy picture, saving and loading a profile, dropping a profile on the window, and the whole page with a screen reader. Of 0.3.0, the new fields were tried through links and the wave by its keys on 28 November; typing an alliance and ticking the two new pills by hand were not. Tried on the live site on 15 November and working: the coalition builder and its shortcuts, the three layouts, pasting results, switching systems, the presets, reloading from the link, the share dialog's links and "Hung."; on 22 November, Random with its one warning and the Export card's four formats.
 - **The launch workflow still runs on 10 December** and simply deploys again (Stijn decided on 15 November to keep the site public until then). Delete `.github/workflows/launch.yml` afterwards.
@@ -29,6 +29,14 @@ Check (pages and components), build, 301 tests, axe (five pages, both themes) an
 - **Seat change since the last election** (+3, −5) in the table and the wikitext.
 - **A sound for the signature touch**, behind the footer's sound switch: a gavel when a majority forms.
 - **Launch chores:** submit the sitemap in Search Console, add Seats to status.eurth.org and Eurth's Worldbuilding Tools docs, announce it on the forum and Discord when its door opens.
+
+## 2 December 2026: 0.3.2
+
+On `@eurth/style` 1.15.1, which gives every page an About window, opened by the About pill in the blue bar, the "?" button beside the name and the ? key.
+
+- **About says what Seats does, in its own words:** two paragraphs (`about` in `eurth.config.mjs`), where the description written for search engines stood in.
+- **The wave keeps quiet when single-key shortcuts are switched off** in About, for people who use speech input (WCAG 2.1.4): "ola" and "wave" are letters pressed on their own, so the handler asks `shortcutsOn()` first. Mexico in the chamber's name still sets it off.
+- Seats has no keyboard shortcuts of its own, so About lists only the suite's two. The wave is not listed: it is an easter egg.
 
 ## 28 November 2026: 0.3.1
 
