@@ -12,6 +12,7 @@ Check (pages and components), build, 306 tests, axe (five pages, both themes) an
 
 ## Next
 
+- **The launch holds its own door (5 December 2026).** GitHub starts scheduled runs hours late, so `launch.yml` is now scheduled every half hour from noon on 9 December to noon on 11 December, and the suite's doorkeeper (`@eurth/style` 1.16.0) lets the first run that arrives hold the door and open it at 00:00 on the minute. Nothing to do by hand on the night. Still to do once: a rehearsal, `gh workflow run launch.yml -f rehearsal=+4`, which walks the whole path with a pretend door and deploys nothing.
 - **Take up what `@eurth/style` adds for eurth-org/eurth-style#9**, where Seats said on 2 December what the shared layouts lack (as the handbook asks of a tool that doesn't quite fit). Until then Seats lives with each as described:
   - *A place for more result cards before "Save & share".* `MakerLayout` puts its default slot after the `after` cards, which would send the results table and the coalition builder below "Export". Seats puts all four cards in `after` instead, two abreast.
   - *A picture in a glossary card that is a link.* Seats' glossary pictures used to open in the calculator; `GlossaryPage` takes a picture but no address for it, so they no longer do. The guide's and the examples' pictures still open.
